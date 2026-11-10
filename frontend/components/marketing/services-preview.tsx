@@ -1,43 +1,74 @@
 import Link from "next/link";
+import { ArrowUpRight, Clock, Sparkles } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Stagger, StaggerItem } from "@/components/motion/reveal";
+import { SpotlightCard } from "@/components/motion/spotlight-card";
 import { formatInr } from "@/lib/format";
+import { MODE_LABEL, SERVICE_ICON } from "@/lib/service-meta";
 import type { Service } from "@/lib/types";
+import { SectionHeading } from "./section-heading";
+
+export function ServiceGrid({ services }: { services: Service[] }) {
+  return (
+    <Stagger className="grid gap-5 md:grid-cols-3">
+      {services.map((service) => {
+        const Icon = SERVICE_ICON[service.slug] ?? Sparkles;
+        return (
+          <StaggerItem key={service.id} className="h-full">
+            <SpotlightCard className="flex h-full flex-col p-6 transition-transform duration-500 hover:-translate-y-1">
+              <div className="flex items-center justify-between">
+                <span className="flex size-11 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary transition-transform duration-500 group-hover:rotate-12 group-hover:scale-110">
+                  <Icon className="size-5" />
+                </span>
+                <Badge variant="secondary" className="gap-1">
+                  <Clock className="size-3" /> {service.duration_min} min
+                </Badge>
+              </div>
+              <h3 className="mt-6 font-display text-2xl">{service.name}</h3>
+              <p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">
+                {service.description}
+              </p>
+              <div className="mt-4 flex flex-wrap gap-1.5">
+                {service.modes.map((m) => (
+                  <span key={m} className="rounded-full border px-2 py-0.5 text-[11px] text-muted-foreground">
+                    {MODE_LABEL[m] ?? m}
+                  </span>
+                ))}
+              </div>
+              <div className="mt-6 flex items-center justify-between border-t pt-5">
+                <span className="font-display text-2xl text-primary">{formatInr(service.price_inr)}</span>
+                <Button asChild size="sm" variant="secondary" className="group/btn rounded-full">
+                  <Link href={`/contact?service=${service.slug}`}>
+                    Book
+                    <ArrowUpRight className="transition-transform group-hover/btn:-translate-y-0.5 group-hover/btn:translate-x-0.5" />
+                  </Link>
+                </Button>
+              </div>
+            </SpotlightCard>
+          </StaggerItem>
+        );
+      })}
+    </Stagger>
+  );
+}
 
 export function ServicesPreview({ services }: { services: Service[] }) {
   return (
-    <section className="section-reveal bg-paper px-5 py-20 md:px-8 md:py-28">
+    <section className="px-5 py-24 md:px-8 md:py-32">
       <div className="mx-auto max-w-content">
-        <p className="text-xs uppercase tracking-[0.22em] text-gold">Services</p>
-        <h2 className="mt-3 max-w-lg font-display text-4xl leading-tight text-ink md:text-5xl">
-          Readings shaped around your question
-        </h2>
-        <ul className="mt-12 divide-y divide-ink/10 border-y border-ink/10">
-          {services.map((service) => (
-            <li
-              key={service.id}
-              className="grid gap-3 py-7 md:grid-cols-[1.4fr_1fr_auto] md:items-end"
-            >
-              <div>
-                <h3 className="font-display text-2xl text-ink">{service.name}</h3>
-                <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink/65">
-                  {service.description}
-                </p>
-              </div>
-              <p className="text-sm text-ink/55">
-                {service.duration_min} min · {formatInr(service.price_inr)}
-              </p>
-              <Link
-                href="/contact"
-                className="text-sm font-medium text-ink underline decoration-gold underline-offset-4 hover:text-ink/70"
-              >
-                Book
-              </Link>
-            </li>
-          ))}
-        </ul>
-        <div className="mt-8">
-          <Link href="/services" className="text-sm text-ink/60 hover:text-ink">
-            All services →
-          </Link>
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <SectionHeading
+            eyebrow="Services"
+            title="Readings shaped around your question"
+            description="Every session includes birth-detail intake and a clear summary of next steps."
+          />
+          <Button asChild variant="link" className="px-0 text-muted-foreground hover:text-foreground">
+            <Link href="/services">All services →</Link>
+          </Button>
+        </div>
+        <div className="mt-12">
+          <ServiceGrid services={services} />
         </div>
       </div>
     </section>

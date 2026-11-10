@@ -1,19 +1,21 @@
-import type { Metadata } from "next";
-import { Cormorant_Garamond, Source_Sans_3 } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Fraunces, Manrope } from "next/font/google";
 import { Footer } from "@/components/layout/footer";
 import { Navbar } from "@/components/layout/navbar";
+import { Providers } from "@/components/motion/providers";
 import { getCatalog } from "@/lib/api";
 import "./globals.css";
 
-const display = Cormorant_Garamond({
+const display = Fraunces({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["300", "400", "500", "600"],
+  style: ["normal", "italic"],
   variable: "--font-display",
 });
 
-const sans = Source_Sans_3({
+const sans = Manrope({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "500", "600", "700"],
   variable: "--font-sans",
 });
 
@@ -26,6 +28,10 @@ export const metadata: Metadata = {
     "Personal astrology consultations with clear guidance. Book a birth chart, career, or compatibility reading.",
 };
 
+export const viewport: Viewport = {
+  themeColor: "#0a0f16",
+};
+
 export default async function RootLayout({
   children,
 }: Readonly<{
@@ -34,11 +40,13 @@ export default async function RootLayout({
   const { settings } = await getCatalog();
 
   return (
-    <html lang="en">
+    <html lang="en" className="dark">
       <body className={`${display.variable} ${sans.variable} antialiased`}>
-        <Navbar />
-        <main>{children}</main>
-        <Footer settings={settings} />
+        <Providers>
+          <Navbar />
+          <main>{children}</main>
+          <Footer settings={settings} />
+        </Providers>
       </body>
     </html>
   );

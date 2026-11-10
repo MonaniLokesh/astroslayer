@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { Reveal } from "@/components/motion/reveal";
+import { CtaBand } from "@/components/marketing/cta-band";
+import { FaqList } from "@/components/marketing/faq-list";
 import { PageHeader } from "@/components/marketing/page-header";
 
 export const metadata: Metadata = {
@@ -12,12 +15,20 @@ const faqs = [
     a: "Exact time helps. If you do not know it, we still work with the chart and note where certainty is lower.",
   },
   {
+    q: "How do consultations happen?",
+    a: "Phone, Google Meet, or WhatsApp video — you choose when booking.",
+  },
+  {
     q: "How do I pay?",
     a: "Online via Razorpay (UPI, cards, netbanking). Online checkout arrives in a later release — for now, enquire on Contact.",
   },
   {
     q: "What is your cancellation policy?",
     a: "Cancel or reschedule up to 12 hours before the session. Later cancellations are generally non-refundable.",
+  },
+  {
+    q: "How do packages work?",
+    a: "Buy a bundle once and book each session when you are ready, within the package validity window (usually 90 days).",
   },
   {
     q: "Is this a guarantee of outcomes?",
@@ -29,16 +40,12 @@ export default function FaqPage() {
   return (
     <>
       <PageHeader eyebrow="FAQ" title="Answers before you book" />
-      <section className="mx-auto max-w-content px-5 py-16 md:px-8 md:py-20">
-        <ul className="divide-y divide-ink/10 border-y border-ink/10">
-          {faqs.map((item) => (
-            <li key={item.q} className="grid gap-3 py-8 md:grid-cols-[1fr_1.5fr]">
-              <h2 className="font-medium text-ink">{item.q}</h2>
-              <p className="text-sm leading-relaxed text-ink/65">{item.a}</p>
-            </li>
-          ))}
-        </ul>
+      <section className="mx-auto max-w-3xl px-5 py-20 md:px-8 md:py-24">
+        <Reveal>
+          <FaqList items={faqs} />
+        </Reveal>
       </section>
+      <CtaBand />
     </>
   );
 }

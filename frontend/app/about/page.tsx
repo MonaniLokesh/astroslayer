@@ -1,11 +1,25 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ArrowRight, Globe, GraduationCap, Orbit } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Reveal, Stagger, StaggerItem } from "@/components/motion/reveal";
+import { SpotlightCard } from "@/components/motion/spotlight-card";
+import { ChartWheel } from "@/components/marketing/chart-wheel";
+import { CtaBand } from "@/components/marketing/cta-band";
 import { PageHeader } from "@/components/marketing/page-header";
+import { StatsBand } from "@/components/marketing/stats-band";
 
 export const metadata: Metadata = {
   title: "About",
   description: "Meet the astrologer behind AstroSlayer — approach, experience, and languages.",
 };
+
+const facts = [
+  { icon: GraduationCap, title: "Experience", body: "12+ years consulting · 2,000+ sessions" },
+  { icon: Orbit, title: "Specialisations", body: "Natal charts, career timing, marriage & compatibility, remedies" },
+  { icon: Globe, title: "Languages", body: "English · Hindi" },
+];
 
 export default function AboutPage() {
   return (
@@ -15,10 +29,19 @@ export default function AboutPage() {
         title="Calm guidance, grounded in the chart"
         description="A single-practitioner practice — not a marketplace."
       />
-      <section className="mx-auto max-w-content px-5 py-16 md:px-8 md:py-24">
-        <div className="grid gap-12 md:grid-cols-[1fr_1.1fr]">
-          <div className="aspect-[4/5] bg-gradient-to-br from-ink via-ink-soft to-[#1c2a44]" />
-          <div className="space-y-6 text-base leading-relaxed text-ink/70">
+      <section className="mx-auto max-w-content px-5 py-20 md:px-8 md:py-28">
+        <div className="grid items-center gap-14 md:grid-cols-[1fr_1.1fr]">
+          <Reveal>
+            <div className="relative aspect-[4/5] overflow-hidden rounded-3xl border bg-[radial-gradient(ellipse_70%_60%_at_40%_30%,rgba(201,160,102,0.2),transparent_60%),linear-gradient(160deg,#0c1118,#151c26_55%,#1a2433)]">
+              <div className="absolute inset-0 flex items-center justify-center p-10 text-primary/40">
+                <ChartWheel className="h-full w-full" />
+              </div>
+              <Badge variant="secondary" className="absolute bottom-5 left-5 backdrop-blur">
+                Portrait coming soon
+              </Badge>
+            </div>
+          </Reveal>
+          <Reveal delay={0.1} className="space-y-6 text-lg leading-relaxed text-muted-foreground">
             <p>
               AstroSlayer is built as a quiet room for serious questions — career timing,
               relationships, and the patterns you keep meeting in your chart.
@@ -27,31 +50,29 @@ export default function AboutPage() {
               Readings stay practical: what the chart shows, what it does not guarantee, and what
               you can do next. No neon fear, no endless upsells.
             </p>
-            <dl className="grid gap-5 border-t border-ink/10 pt-8 text-sm">
-              <div>
-                <dt className="text-xs uppercase tracking-[0.18em] text-gold">Experience</dt>
-                <dd className="mt-1 text-ink">12+ years consulting · 2,000+ sessions</dd>
-              </div>
-              <div>
-                <dt className="text-xs uppercase tracking-[0.18em] text-gold">Specialisations</dt>
-                <dd className="mt-1 text-ink">
-                  Natal charts, career timing, marriage & compatibility, remedies
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs uppercase tracking-[0.18em] text-gold">Languages</dt>
-                <dd className="mt-1 text-ink">English · Hindi</dd>
-              </div>
-            </dl>
-            <Link
-              href="/contact"
-              className="inline-block rounded-sm bg-ink px-5 py-3 text-sm text-paper transition hover:bg-ink-soft"
-            >
-              Book a consultation
-            </Link>
-          </div>
+            <Button asChild size="lg" className="group rounded-full">
+              <Link href="/#match">
+                Book a consultation <ArrowRight className="transition-transform group-hover:translate-x-1" />
+              </Link>
+            </Button>
+          </Reveal>
         </div>
+        <Stagger className="mt-20 grid gap-5 md:grid-cols-3">
+          {facts.map((f) => (
+            <StaggerItem key={f.title} className="h-full">
+              <SpotlightCard className="h-full p-6">
+                <f.icon className="size-6 text-primary" />
+                <p className="mt-4 text-xs uppercase tracking-[0.18em] text-primary">{f.title}</p>
+                <p className="mt-2 text-foreground">{f.body}</p>
+              </SpotlightCard>
+            </StaggerItem>
+          ))}
+        </Stagger>
       </section>
+      <StatsBand />
+      <div className="pt-24 md:pt-32">
+        <CtaBand />
+      </div>
     </>
   );
 }

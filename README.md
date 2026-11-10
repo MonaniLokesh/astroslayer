@@ -1,43 +1,75 @@
 # AstroSlayer
 
-Personal astrologer consultation website — monorepo with `frontend/` (Next.js) and `backend/` (FastAPI).
+Personal astrologer consultation website — `frontend/` (Next.js) + `backend/` (FastAPI).
 
-See `PRD.md` and `TRD.md` for product and technical requirements. Current milestone: **M0 + public marketing UI** (seed catalog API, no auth/booking/payments yet).
+Docs: `PRD.md`, `TRD.md`, `UI_UX.md`.  
+**Current:** Phase 1 **M1** (auth + database schema). Public marketing UI is live. Razorpay booking comes in M4.
 
 ## Run locally
 
-### Backend (port 8000)
+### 1. Supabase (required for login)
+
+1. Create a project at [supabase.com](https://supabase.com).
+2. **Authentication → Providers:** enable Google and Email (magic link).
+3. **Authentication → URL configuration:** add  
+   `http://localhost:3000/auth/callback`  
+   (and your production callback later).
+4. Copy Project URL, anon key, and JWT secret (Settings → API).
+5. Copy the Postgres connection string (Settings → Database). Prefer direct `5432` or session pooler; if using transaction pooler `:6543`, the backend already disables asyncpg statement cache.
+
+### 2. Backend (port 8000)
 
 ```bash
 cd backend
 python3 -m venv .venv
-source .venv/bin/activate   # Windows: .venv\Scripts\activate
+source .venv/bin/activate
 pip install -r requirements.txt
+cp .env.example .env
+# fill DATABASE_URL, SUPABASE_URL, SUPABASE_JWT_SECRET, FRONTEND_ORIGIN
+
+alembic upgrade head
+python -m app.scripts.seed_catalog
 uvicorn app.main:app --reload --port 8000
 ```
 
 - Health: http://localhost:8000/health  
 - Docs: http://localhost:8000/docs  
-- Catalog: http://localhost:8000/api/v1/services  
+- Me: `GET /api/v1/me` with `Authorization: Bearer <access_token>`
 
-Copy `backend/.env.example` to `backend/.env` if you need to change `FRONTEND_ORIGIN`.
+**First admin** (SQL editor in Supabase):
 
-### Frontend (port 3000)
+```sql
+update profiles set role = 'admin' where email = 'you@example.com';
+```
+
+### 3. Frontend (port 3000)
 
 ```bash
 cd frontend
-cp .env.example .env.local   # optional; defaults match local backend
+cp .env.example .env.local
+# fill NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, NEXT_PUBLIC_API_URL
 npm install
 npm run dev
 ```
 
-Open http://localhost:3000
+Open http://localhost:3000 — Sign in → complete profile → `/dashboard`.
 
-If the API is down, public pages still render using a local seed catalog.
+Public pages still work with seed data if the API/DB is down.
+
+## Phase 1 roadmap
+
+| Milestone | Status |
+|---|---|
+| M0 + marketing UI | Done |
+| M1 Auth + DB | This release |
+| M3 Slots + availability | Next |
+| M4 Booking + Razorpay (UPI/QR/card) | After M3 |
+| M5 Client + admin dashboards | After M4 |
 
 ## Stack
 
 | App | Stack |
 |---|---|
-| `frontend/` | Next.js 15, TypeScript, Tailwind |
-| `backend/` | Python 3.12, FastAPI, Pydantic v2 |
+| `frontend/` | Next.js 15, TypeScript, Tailwind, Supabase Auth |
+| `backend/` | Python, FastAPI, SQLAlchemy async, Alembic, PyJWT |
+| Platform | Supabase (Auth + Postgres), Razorpay (M4) |

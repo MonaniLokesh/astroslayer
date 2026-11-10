@@ -2,30 +2,63 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --ink: #0b1220;
-  --ink-soft: #152033;
-  --gold: #c6a75e;
-  --gold-bright: #e0c57a;
-  --paper: #f7f4ee;
-  --mist: #ebe6dc;
-  --ink-muted: #8a93a6;
-  --line: rgba(198, 167, 94, 0.28);
+@layer base {
+  :root {
+    --void: #0c1118;
+    --slate: #151c26;
+    --stone: #e8ecf1;
+    --mist: #d5dbe3;
+    --ink: #121820;
+    --fog: #9aa6b5;
+    --copper: #c9a066;
+    --copper-bright: #e2bd85;
+    --line: rgba(201, 160, 102, 0.22);
+
+    --background: 215 33% 6%;
+    --foreground: 214 27% 93%;
+    --card: 215 30% 10%;
+    --card-foreground: 214 27% 93%;
+    --popover: 215 30% 9%;
+    --popover-foreground: 214 27% 93%;
+    --primary: 35 47% 59%;
+    --primary-foreground: 214 28% 8%;
+    --secondary: 215 25% 15%;
+    --secondary-foreground: 214 27% 93%;
+    --muted: 215 25% 14%;
+    --muted-foreground: 214 14% 66%;
+    --accent: 215 25% 16%;
+    --accent-foreground: 214 27% 96%;
+    --destructive: 0 62% 50%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 215 22% 17%;
+    --input: 215 22% 19%;
+    --ring: 35 47% 59%;
+    --radius: 0.75rem;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-sans), system-ui, sans-serif;
+  }
+
+  ::selection {
+    background: rgba(201, 160, 102, 0.35);
+    color: #fff;
+  }
 }
 
-html {
-  scroll-behavior: smooth;
-}
-
-body {
-  color: var(--ink);
-  background: var(--paper);
-  font-family: var(--font-sans), system-ui, sans-serif;
-}
-
-::selection {
-  background: rgba(198, 167, 94, 0.35);
-  color: var(--ink);
+@property --border-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
 }
 
 @layer utilities {
@@ -37,64 +70,43 @@ body {
     text-wrap: balance;
   }
 
-  .fade-up {
-    animation: fade-up 0.9s ease-out both;
+  .text-gradient-copper {
+    background: linear-gradient(110deg, #e2bd85 0%, #c9a066 35%, #f3dcb4 50%, #c9a066 65%, #e2bd85 100%);
+    background-size: 200% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
   }
 
-  .fade-up-delay {
-    animation: fade-up 0.9s ease-out 0.18s both;
+  .bg-grid {
+    background-image:
+      linear-gradient(to right, rgba(232, 236, 241, 0.04) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(232, 236, 241, 0.04) 1px, transparent 1px);
+    background-size: 56px 56px;
   }
 
-  .fade-up-delay-2 {
-    animation: fade-up 0.9s ease-out 0.32s both;
+  .mask-fade-y {
+    mask-image: linear-gradient(to bottom, transparent, black 15%, black 85%, transparent);
   }
 
-  .section-reveal {
-    animation: section-in 0.8s ease-out both;
+  .mask-fade-x {
+    mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
   }
-}
 
-@keyframes fade-up {
-  from {
-    opacity: 0;
-    transform: translateY(18px);
+  .border-glow {
+    border: 1px solid transparent;
+    background:
+      linear-gradient(hsl(var(--card)), hsl(var(--card))) padding-box,
+      conic-gradient(from var(--border-angle), transparent 60%, #c9a066 80%, #f3dcb4 85%, transparent 95%) border-box;
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes section-in {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes wheel-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.chart-wheel {
-  animation: wheel-spin 120s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fade-up,
-  .fade-up-delay,
-  .fade-up-delay-2,
-  .section-reveal,
-  .chart-wheel {
-    animation: none;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
   }
 }
