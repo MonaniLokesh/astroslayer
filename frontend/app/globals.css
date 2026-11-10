@@ -1,0 +1,100 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --ink: #0b1220;
+  --ink-soft: #152033;
+  --gold: #c6a75e;
+  --gold-bright: #e0c57a;
+  --paper: #f7f4ee;
+  --mist: #ebe6dc;
+  --ink-muted: #8a93a6;
+  --line: rgba(198, 167, 94, 0.28);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  color: var(--ink);
+  background: var(--paper);
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+::selection {
+  background: rgba(198, 167, 94, 0.35);
+  color: var(--ink);
+}
+
+@layer utilities {
+  .font-display {
+    font-family: var(--font-display), Georgia, serif;
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .fade-up {
+    animation: fade-up 0.9s ease-out both;
+  }
+
+  .fade-up-delay {
+    animation: fade-up 0.9s ease-out 0.18s both;
+  }
+
+  .fade-up-delay-2 {
+    animation: fade-up 0.9s ease-out 0.32s both;
+  }
+
+  .section-reveal {
+    animation: section-in 0.8s ease-out both;
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes section-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes wheel-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.chart-wheel {
+  animation: wheel-spin 120s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fade-up,
+  .fade-up-delay,
+  .fade-up-delay-2,
+  .section-reveal,
+  .chart-wheel {
+    animation: none;
+  }
+}
