@@ -13,6 +13,40 @@ export type Profile = {
   role: string;
 };
 
+export type Booking = {
+  id: string;
+  service_id: string;
+  start_at: string;
+  end_at: string;
+  status: string;
+  mode: string;
+  client_timezone: string | null;
+  birth_name: string;
+  birth_date: string;
+  birth_time: string | null;
+  birth_place: string;
+  question: string | null;
+  hold_expires_at: string | null;
+  meeting_link: string | null;
+  price_inr: number | null;
+  service_name: string | null;
+};
+
+export type SlotsResponse = {
+  service_id: string;
+  timezone: string;
+  slots: Record<string, string[]>;
+};
+
+export type CreateOrderResponse = {
+  order_id: string;
+  amount: number;
+  currency: string;
+  key_id: string;
+  booking_id: string;
+  hold_expires_at: string | null;
+};
+
 async function getJson<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, {
     ...init,
@@ -44,6 +78,23 @@ export async function getCatalog(): Promise<Catalog> {
   }
 }
 
+export async function getSlots(
+  serviceId: string,
+  from: string,
+  to: string,
+  tz: string,
+): Promise<SlotsResponse> {
+  const params = new URLSearchParams({
+    service_id: serviceId,
+    from,
+    to,
+    tz,
+  });
+  const res = await fetch(`${API_URL}/slots?${params}`, { cache: "no-store" });
+  if (!res.ok) throw new Error("Could not load available slots");
+  return res.json();
+}
+
 /** Authenticated API helper (browser). Attaches Supabase access token. */
 export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const supabase = createClient();
@@ -68,6 +119,7 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
     }
     throw new Error(typeof message === "string" ? message : JSON.stringify(message));
   }
+  if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
 }
 
@@ -81,4 +133,38 @@ export async function updateMe(body: {
   timezone?: string;
 }): Promise<Profile> {
   return apiFetch<Profile>("/me", { method: "PATCH", body: JSON.stringify(body) });
+}
+
+export async function createBooking(body: {
+  service_id: string;
+  start_at: string;
+  mode: string;
+  client_timezone: string;
+  birth_name: string;
+  birth_date: string;
+  birth_time?: string | null;
+  birth_place: string;
+  question?: string | null;
+  consent_given: boolean;
+}): Promise<Booking> {
+  return apiFetch<Booking>("/bookings", { method: "POST", body: JSON.stringify(body) });
+}
+
+export async function getBooking(id: string): Promise<Booking> {
+  return apiFetch<Booking>(`/bookings/${id}`);
+}
+
+export async function createPaymentOrder(bookingId: string): Promise<CreateOrderResponse> {
+  return apiFetch<CreateOrderResponse>("/payments/create-order", {
+    method: "POST",
+    body: JSON.stringify({ booking_id: bookingId }),
+  });
+}
+
+export async function verifyPayment(body: {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
+}): Promise<{ status: string; booking_id: string | null }> {
+  return apiFetch("/payments/verify", { method: "POST", body: JSON.stringify(body) });
 }

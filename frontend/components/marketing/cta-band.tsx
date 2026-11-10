@@ -22,8 +22,8 @@ export function CtaBand() {
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Button asChild size="lg" className="group rounded-full px-7">
-              <Link href="/#match">
-                Find your session <ArrowRight className="transition-transform group-hover:translate-x-1" />
+              <Link href="/book/birth-chart">
+                Book a session <ArrowRight className="transition-transform group-hover:translate-x-1" />
               </Link>
             </Button>
             <Button asChild size="lg" variant="secondary" className="rounded-full">

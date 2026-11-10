@@ -39,7 +39,7 @@ export function ServiceGrid({ services }: { services: Service[] }) {
               <div className="mt-6 flex items-center justify-between border-t pt-5">
                 <span className="font-display text-2xl text-primary">{formatInr(service.price_inr)}</span>
                 <Button asChild size="sm" variant="secondary" className="group/btn rounded-full">
-                  <Link href={`/contact?service=${service.slug}`}>
+                  <Link href={`/book/${service.slug}`}>
                     Book
                     <ArrowUpRight className="transition-transform group-hover/btn:-translate-y-0.5 group-hover/btn:translate-x-0.5" />
                   </Link>

@@ -61,6 +61,13 @@ export function ContactActions({
               <Link href="/#match" className="text-xs text-muted-foreground underline-offset-4 hover:underline">
                 Change selection
               </Link>
+              {!pkg ? (
+                <div className="mt-3">
+                  <Button asChild size="sm" className="rounded-full">
+                    <Link href={`/book/${service.slug}`}>Book on calendar</Link>
+                  </Button>
+                </div>
+              ) : null}
             </div>
           </div>
         </Reveal>

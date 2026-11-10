@@ -195,7 +195,7 @@ export function ZodiacExplorer() {
           </div>
 
           <Button asChild className="mt-8" size="lg">
-            <Link href="/contact?service=birth-chart">
+            <Link href="/book/birth-chart">
               Read my full chart <ArrowRight />
             </Link>
           </Button>

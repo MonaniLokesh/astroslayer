@@ -2,6 +2,7 @@
 
 import { animate, useInView, useReducedMotion } from "motion/react";
 import { useEffect, useRef } from "react";
+import { useHydrated } from "@/lib/use-hydrated";
 
 export function NumberTicker({
   value,
@@ -13,14 +14,15 @@ export function NumberTicker({
   duration?: number;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
-  const inView = useInView(ref, { once: true, margin: "-40px" });
+  const hydrated = useHydrated();
+  const inView = useInView(ref, { once: true, amount: 0.4 });
   const reduced = useReducedMotion();
+  const format = (n: number) => `${Math.round(n).toLocaleString("en-IN")}${suffix}`;
 
   useEffect(() => {
     const el = ref.current;
-    if (!el || !inView) return;
-    const format = (n: number) => `${Math.round(n).toLocaleString("en-IN")}${suffix}`;
-    if (reduced) {
+    if (!el || !hydrated) return;
+    if (!inView || reduced) {
       el.textContent = format(value);
       return;
     }
@@ -32,11 +34,12 @@ export function NumberTicker({
       },
     });
     return () => controls.stop();
-  }, [inView, value, suffix, duration, reduced]);
+  }, [hydrated, inView, value, suffix, duration, reduced]);
 
+  // SSR + first paint: show the real number so stats never look blank.
   return (
     <span ref={ref} className="tabular-nums">
-      0{suffix}
+      {format(value)}
     </span>
   );
 }

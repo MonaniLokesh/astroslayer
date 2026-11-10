@@ -59,7 +59,7 @@ export default function DashboardPage() {
 
       <div className="mt-8 flex flex-wrap gap-3">
         <Button asChild className="rounded-full">
-          <Link href="/contact">Book via contact</Link>
+          <Link href="/book/birth-chart">Book a session</Link>
         </Button>
         <Button variant="outline" className="rounded-full" onClick={signOut}>
           Sign out

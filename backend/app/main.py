@@ -1,10 +1,11 @@
 from __future__ import annotations
 
-from typing import Dict, List, Optional
+from typing import Dict
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.v1 import me, public
+from app.api.v1 import bookings, me, payments, public, slots, webhooks
 from app.core.config import settings
 from app.core.errors import unhandled_error_handler
 
@@ -26,6 +27,10 @@ app.add_middleware(
 app.add_exception_handler(Exception, unhandled_error_handler)
 app.include_router(public.router, prefix="/api/v1")
 app.include_router(me.router, prefix="/api/v1")
+app.include_router(slots.router, prefix="/api/v1")
+app.include_router(bookings.router, prefix="/api/v1")
+app.include_router(payments.router, prefix="/api/v1")
+app.include_router(webhooks.router, prefix="/api/v1")
 
 
 @app.get("/health")
@@ -34,4 +39,5 @@ async def health() -> Dict[str, object]:
         "status": "ok",
         "database": settings.database_configured,
         "auth": bool(settings.supabase_jwt_secret),
+        "razorpay": settings.razorpay_configured,
     }

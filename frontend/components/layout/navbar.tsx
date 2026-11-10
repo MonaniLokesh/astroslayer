@@ -75,7 +75,7 @@ export function Navbar() {
             <Link href="/login">Sign in</Link>
           </Button>
           <Button asChild size="sm" className="rounded-full px-4">
-            <Link href="/#match">Book a session</Link>
+            <Link href="/book/birth-chart">Book a session</Link>
           </Button>
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>

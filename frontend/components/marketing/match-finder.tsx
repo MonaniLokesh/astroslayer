@@ -72,8 +72,11 @@ export function MatchFinder({ services, packages }: { services: Service[]; packa
   }
 
   const usePackage = depth === "package" && pkg;
-  const contactHref = service
-    ? `/contact?service=${service.slug}${usePackage ? `&package=${pkg.id}` : ""}`
+  // Packages still enquire via contact; single sessions go to calendar booking.
+  const bookHref = service
+    ? usePackage
+      ? `/contact?service=${service.slug}&package=${pkg.id}`
+      : `/book/${service.slug}`
     : "/contact";
 
   const variants = {
@@ -274,8 +277,8 @@ export function MatchFinder({ services, packages }: { services: Service[]; packa
                       <p className="mt-5 max-w-xl text-sm leading-relaxed text-foreground/80">{WHY[topic]}</p>
                       <div className="mt-7 flex flex-wrap items-center gap-3">
                         <Button asChild size="lg" className="group rounded-full">
-                          <Link href={contactHref}>
-                            Continue to booking
+                          <Link href={bookHref}>
+                            {usePackage ? "Enquire to buy package" : "Pick a time & pay"}
                             <ArrowRight className="transition-transform group-hover:translate-x-1" />
                           </Link>
                         </Button>

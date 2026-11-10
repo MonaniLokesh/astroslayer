@@ -32,8 +32,8 @@ export default async function ContactPage({
         title="Start a conversation"
         description={
           service
-            ? `You chose ${pkg?.name ?? service.name}. Message to reserve a time.`
-            : "Online slot booking ships next. For now, message to reserve a time."
+            ? `You chose ${pkg?.name ?? service.name}. Prefer to book online? Use calendar checkout — or message here.`
+            : "Questions, packages, or WhatsApp. For timed sessions, use Book on any service."
         }
       />
       <ContactActions settings={catalog.settings} service={service} pkg={pkg} />

@@ -3,7 +3,7 @@
 Personal astrologer consultation website — `frontend/` (Next.js) + `backend/` (FastAPI).
 
 Docs: `PRD.md`, `TRD.md`, `UI_UX.md`.  
-**Current:** Phase 1 **M1** (auth + database schema). Public marketing UI is live. Razorpay booking comes in M4.
+**Current:** Public UI + auth scaffolding + **calendar booking + Razorpay pay** (`/book/[slug]`).
 
 ## Run locally
 
@@ -26,6 +26,7 @@ source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
 # fill DATABASE_URL, SUPABASE_URL, SUPABASE_JWT_SECRET, FRONTEND_ORIGIN
+# fill RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET (test mode), optional WEBHOOK_SECRET
 
 alembic upgrade head
 python -m app.scripts.seed_catalog
@@ -33,8 +34,8 @@ uvicorn app.main:app --reload --port 8000
 ```
 
 - Health: http://localhost:8000/health  
-- Docs: http://localhost:8000/docs  
-- Me: `GET /api/v1/me` with `Authorization: Bearer <access_token>`
+- Book UI: http://localhost:3000/book/birth-chart  
+- Slots: `GET /api/v1/slots?service_id=birth-chart&from=YYYY-MM-DD&to=YYYY-MM-DD`
 
 **First admin** (SQL editor in Supabase):
 
@@ -61,10 +62,9 @@ Public pages still work with seed data if the API/DB is down.
 | Milestone | Status |
 |---|---|
 | M0 + marketing UI | Done |
-| M1 Auth + DB | This release |
-| M3 Slots + availability | Next |
-| M4 Booking + Razorpay (UPI/QR/card) | After M3 |
-| M5 Client + admin dashboards | After M4 |
+| M1 Auth + DB | Done (fill Supabase secrets in `.env`) |
+| M3/M4 Slots + booking + Razorpay | Done (add Razorpay test keys) |
+| M5 Client + admin dashboards | Next |
 
 ## Stack
 
