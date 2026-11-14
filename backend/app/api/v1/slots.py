@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import date, time
+from datetime import date, datetime, time, timedelta, timezone
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Query
@@ -10,6 +10,7 @@ from app.core.db import SessionLocal
 from app.data.seed import SERVICES
 from app.models.catalog import Service
 from app.schemas.booking import SlotsResponse
+from app.services import google_calendar
 from app.services.booking_service import get_slots_for_service
 from app.services.slots import AvailabilityWindow, SlotSettings, generate_slots
 
@@ -61,6 +62,9 @@ async def list_slots(
     if not svc:
         svc = SERVICES[0]
     settings = SlotSettings(timezone="Asia/Kolkata")
+    time_min = datetime.combine(from_date, time.min, tzinfo=timezone.utc)
+    time_max = datetime.combine(to_date + timedelta(days=1), time.min, tzinfo=timezone.utc)
+    busy = await google_calendar.fetch_busy_intervals(time_min, time_max)
     slots = generate_slots(
         range_start=from_date,
         range_end=to_date,
@@ -68,6 +72,6 @@ async def list_slots(
         settings=settings,
         rules=_FALLBACK_RULES,
         exceptions=[],
-        busy=[],
+        busy=busy,
     )
     return SlotsResponse(service_id=svc["id"], timezone=settings.timezone, slots=slots)

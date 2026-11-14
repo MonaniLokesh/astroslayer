@@ -1,15 +1,17 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Script from "next/script";
 import { DayPicker } from "react-day-picker";
 import { format, parseISO } from "date-fns";
 import { formatInTimeZone } from "date-fns-tz";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, ArrowRight, Loader2 } from "lucide-react";
+import { BirthDatePicker } from "@/components/booking/birth-date-picker";
+import { BirthTimePicker } from "@/components/booking/birth-time-picker";
 import { Button } from "@/components/ui/button";
 import {
   createBooking,
@@ -22,6 +24,7 @@ import {
 import { formatInr } from "@/lib/format";
 import type { Service } from "@/lib/types";
 import { createClient } from "@/lib/supabase/client";
+import { useHydrated } from "@/lib/use-hydrated";
 import { cn } from "@/lib/utils";
 import "react-day-picker/style.css";
 
@@ -47,11 +50,13 @@ type Step = "date" | "time" | "details" | "pay";
 
 export function BookingWizard({ service }: { service: Service }) {
   const router = useRouter();
+  const hydrated = useHydrated();
+  const [, startTransition] = useTransition();
   const [step, setStep] = useState<Step>("date");
   const [tz, setTz] = useState("Asia/Kolkata");
   const [month, setMonth] = useState(() => new Date());
   const [slotsData, setSlotsData] = useState<SlotsResponse | null>(null);
-  const [loadingSlots, setLoadingSlots] = useState(false);
+  const [loadingSlots, setLoadingSlots] = useState(true);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
   const [booking, setBooking] = useState<Booking | null>(null);
@@ -62,6 +67,8 @@ export function BookingWizard({ service }: { service: Service }) {
 
   const form = useForm<DetailsForm>({
     resolver: zodResolver(detailsSchema),
+    mode: "onSubmit",
+    reValidateMode: "onSubmit",
     defaultValues: {
       birth_name: "",
       birth_date: "",
@@ -75,23 +82,41 @@ export function BookingWizard({ service }: { service: Service }) {
 
   useEffect(() => {
     try {
-      setTz(Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Kolkata");
+      const detected = Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Kolkata";
+      // Browsers sometimes report the legacy alias; normalize for consistency.
+      setTz(detected === "Asia/Calcutta" ? "Asia/Kolkata" : detected);
     } catch {
       setTz("Asia/Kolkata");
     }
   }, []);
 
   useEffect(() => {
+    if (!hydrated) return;
     const start = new Date(month.getFullYear(), month.getMonth(), 1);
     const end = new Date(month.getFullYear(), month.getMonth() + 1, 0);
     const from = format(start, "yyyy-MM-dd");
     const to = format(end, "yyyy-MM-dd");
+    let cancelled = false;
     setLoadingSlots(true);
+    setError("");
     getSlots(service.id, from, to, tz)
-      .then(setSlotsData)
-      .catch(() => setError("Could not load slots"))
-      .finally(() => setLoadingSlots(false));
-  }, [month, service.id, tz]);
+      .then((data) => {
+        if (cancelled) return;
+        setSlotsData(data);
+        setError("");
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setSlotsData(null);
+        setError(err instanceof Error ? err.message : "Could not load slots");
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingSlots(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [hydrated, month, service.id, tz]);
 
   useEffect(() => {
     if (!booking?.hold_expires_at) {
@@ -117,6 +142,16 @@ export function BookingWizard({ service }: { service: Service }) {
     return slotsData.slots[selectedDate] ?? [];
   }, [selectedDate, slotsData]);
 
+  const selectedDayDate = useMemo(
+    () => (selectedDate ? parseISO(selectedDate) : undefined),
+    [selectedDate],
+  );
+
+  const isDayDisabled = useMemo(
+    () => (d: Date) => !availableDays.has(format(d, "yyyy-MM-dd")),
+    [availableDays],
+  );
+
   async function requireAuth(nextPath: string) {
     const supabase = createClient();
     const {
@@ -138,6 +173,8 @@ export function BookingWizard({ service }: { service: Service }) {
 
   async function onDetailsSubmit(values: DetailsForm) {
     if (!selectedSlot) return;
+    const ok = await requireAuth(`/book/${service.slug}`);
+    if (!ok) return;
     setBusy(true);
     setError("");
     try {
@@ -164,6 +201,8 @@ export function BookingWizard({ service }: { service: Service }) {
 
   async function startPayment() {
     if (!booking) return;
+    const ok = await requireAuth(`/book/${service.slug}`);
+    if (!ok) return;
     setBusy(true);
     setError("");
     try {
@@ -253,7 +292,7 @@ export function BookingWizard({ service }: { service: Service }) {
               />
             </label>
           </div>
-          {loadingSlots ? (
+          {!hydrated || loadingSlots ? (
             <p className="flex items-center gap-2 text-muted-foreground">
               <Loader2 className="size-4 animate-spin" /> Loading calendar…
             </p>
@@ -262,16 +301,16 @@ export function BookingWizard({ service }: { service: Service }) {
               mode="single"
               month={month}
               onMonthChange={setMonth}
-              selected={selectedDate ? parseISO(selectedDate) : undefined}
+              selected={selectedDayDate}
               onSelect={(d) => {
                 if (!d) return;
                 const key = format(d, "yyyy-MM-dd");
                 if (!availableDays.has(key)) return;
                 setSelectedDate(key);
                 setSelectedSlot(null);
-                setStep("time");
+                startTransition(() => setStep("time"));
               }}
-              disabled={(d) => !availableDays.has(format(d, "yyyy-MM-dd"))}
+              disabled={isDayDisabled}
               className="mx-auto text-foreground [--rdp-accent-color:theme(colors.primary.DEFAULT)]"
             />
           )}
@@ -328,17 +367,45 @@ export function BookingWizard({ service }: { service: Service }) {
             <input className={inputClass} {...form.register("birth_name")} />
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Birth date" error={form.formState.errors.birth_date?.message}>
-              <input type="date" className={inputClass} {...form.register("birth_date")} />
-            </Field>
-            <Field label="Birth time (optional)">
-              <input type="time" className={inputClass} {...form.register("birth_time")} />
-            </Field>
+            <div className="text-sm">
+              <span className="text-muted-foreground">Birth date</span>
+              <Controller
+                control={form.control}
+                name="birth_date"
+                render={({ field }) => (
+                  <BirthDatePicker
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    error={Boolean(form.formState.errors.birth_date)}
+                  />
+                )}
+              />
+              {form.formState.errors.birth_date ? (
+                <span className="mt-1 block text-xs text-destructive">
+                  {form.formState.errors.birth_date.message}
+                </span>
+              ) : null}
+            </div>
+            <div className="text-sm">
+              <span className="text-muted-foreground">Birth time (optional)</span>
+              <Controller
+                control={form.control}
+                name="birth_time"
+                render={({ field }) => (
+                  <BirthTimePicker
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                  />
+                )}
+              />
+            </div>
           </div>
           <Field label="Birth place" error={form.formState.errors.birth_place?.message}>
             <input className={inputClass} {...form.register("birth_place")} />
           </Field>
-          <Field label="What do you want to ask?">
+          <Field label="What do you want to ask? (optional)">
             <textarea className={cn(inputClass, "min-h-24")} {...form.register("question")} />
           </Field>
           <Field label="Consultation mode">

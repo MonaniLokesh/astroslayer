@@ -11,10 +11,11 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.models.booking import Booking, BookingStatus
-from app.models.catalog import Service
+from app.models.booking import Booking, BookingStatus, ConsultMode
+from app.models.catalog import Service, SettingsRow
 from app.models.payment import Payment, PaymentStatus, WebhookEvent
 from app.models.profile import Profile
+from app.services import google_calendar
 
 RAZORPAY_API = "https://api.razorpay.com/v1"
 
@@ -110,10 +111,50 @@ async def confirm_payment(
         ):
             booking.status = BookingStatus.confirmed
             booking.hold_expires_at = None
+            await _sync_confirmed_booking_to_calendar(db, booking)
 
     await db.commit()
     await db.refresh(payment)
     return payment
+
+
+async def _sync_confirmed_booking_to_calendar(db: AsyncSession, booking: Booking) -> None:
+    if booking.google_event_id:
+        return
+
+    service = await db.get(Service, booking.service_id)
+    profile = await db.get(Profile, booking.user_id)
+    settings_row = await db.get(SettingsRow, 1)
+
+    timezone_name = (
+        (settings_row.timezone if settings_row else None)
+        or booking.client_timezone
+        or "Asia/Kolkata"
+    )
+    service_name = service.name if service else "Consultation"
+    summary = f"AstroSlayer — {service_name}"
+    description_parts = [
+        f"Booking ID: {booking.id}",
+        f"Client: {booking.birth_name}",
+        f"Mode: {booking.mode.value if hasattr(booking.mode, 'value') else booking.mode}",
+    ]
+    if booking.question:
+        description_parts.append(f"Question: {booking.question}")
+    create_meet = booking.mode == ConsultMode.google_meet
+
+    event_id, meet_link = await google_calendar.create_booking_event(
+        summary=summary,
+        description="\n".join(description_parts),
+        start_at=booking.start_at,
+        end_at=booking.end_at,
+        timezone_name=timezone_name,
+        attendee_email=profile.email if profile else None,
+        create_meet=create_meet,
+    )
+    if event_id:
+        booking.google_event_id = event_id
+    if meet_link and not booking.meeting_link:
+        booking.meeting_link = meet_link
 
 
 def verify_checkout_signature(order_id: str, payment_id: str, signature: str) -> bool:

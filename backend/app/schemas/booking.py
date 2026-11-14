@@ -17,7 +17,8 @@ class SlotsResponse(StrictModel):
 
 
 class BookingCreate(StrictModel):
-    service_id: UUID
+    # UUID, DB slug (e.g. "career"), or seed id (e.g. "svc-career")
+    service_id: str = Field(min_length=1, max_length=64)
     start_at: datetime
     mode: str = Field(default="google_meet")
     client_timezone: str = Field(default="Asia/Kolkata", min_length=1, max_length=64)

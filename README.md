@@ -10,12 +10,29 @@ Docs: `PRD.md`, `TRD.md`, `UI_UX.md`.
 ### 1. Supabase (required for login)
 
 1. Create a project at [supabase.com](https://supabase.com).
-2. **Authentication → Providers:** enable Google and Email (magic link).
-3. **Authentication → URL configuration:** add  
-   `http://localhost:3000/auth/callback`  
-   (and your production callback later).
-4. Copy Project URL, anon key, and JWT secret (Settings → API).
-5. Copy the Postgres connection string (Settings → Database). Prefer direct `5432` or session pooler; if using transaction pooler `:6543`, the backend already disables asyncpg statement cache.
+2. **Authentication → URL configuration:**  
+   - Site URL: `http://localhost:3000`  
+   - Redirect URLs: `http://localhost:3000/auth/callback` **and** `http://127.0.0.1:3000/auth/callback`  
+   Pick one host in the browser and stick to it when requesting + opening the magic link (PKCE cookies are host-specific).
+3. **Email provider:** Authentication → Providers → **Email** → enabled (magic link / OTP).
+4. **Google provider (required for “Continue with Google”):**  
+   Without this step you get `Unsupported provider: provider is not enabled`.
+   - [Google Cloud Console](https://console.cloud.google.com/) → APIs & Services → Credentials → Create **OAuth client ID** (Web application).
+   - Authorized JavaScript origins: `http://localhost:3000`, `http://127.0.0.1:3000` (+ production origin).
+   - Authorized redirect URIs: `https://<PROJECT_REF>.supabase.co/auth/v1/callback`  
+     (copy the exact URI from Supabase → Authentication → Providers → Google).
+   - Supabase → **Authentication → Providers → Google** → Enable → paste Client ID + Client Secret → Save.
+5. Copy Project URL and anon key (Settings → API). Newer projects sign user
+   tokens with ES256 — the backend verifies them via JWKS using `SUPABASE_URL`
+   alone. Only legacy HS256 projects still need `SUPABASE_JWT_SECRET`.
+6. Copy the Postgres connection string (Settings → Database). Prefer direct `5432` or session pooler; if using transaction pooler `:6543`, the backend already disables asyncpg statement cache.
+7. **Custom SMTP (required before go-live / reliable magic-link testing):** Supabase’s built-in mailer is **dev-only** (~2 emails/hour, **team member emails only**). Temp-mail / random addresses will fail or never arrive. Without custom SMTP you will see `email rate limit exceeded` after a couple of attempts.
+   - Create a [Resend](https://resend.com) account, verify your domain, create an API key.
+   - Supabase → **Authentication → Emails → SMTP Settings** → Enable Custom SMTP:
+     - Host `smtp.resend.com`, Port `465`, User `resend`, Password = Resend API key
+     - Sender email = a verified address (e.g. `noreply@yourdomain.com`)
+   - Then **Authentication → Rate Limits** → raise emails/hour (starts at 30 after custom SMTP).
+   - Until SMTP is set: enable Google (step 4) and use **Continue with Google** for login testing.
 
 ### 2. Backend (port 8000)
 
@@ -25,17 +42,51 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
-# fill DATABASE_URL, SUPABASE_URL, SUPABASE_JWT_SECRET, FRONTEND_ORIGIN
+# fill DATABASE_URL, SUPABASE_URL, FRONTEND_ORIGIN
+# (SUPABASE_JWT_SECRET only if your project still uses legacy HS256)
 # fill RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET (test mode), optional WEBHOOK_SECRET
+# fill Google Calendar vars (see "Google Calendar setup" below)
 
 alembic upgrade head
 python -m app.scripts.seed_catalog
 uvicorn app.main:app --reload --port 8000
 ```
 
-- Health: http://localhost:8000/health  
+- Health: http://localhost:8000/health (`google_calendar: true` when env is set)  
 - Book UI: http://localhost:3000/book/birth-chart  
-- Slots: `GET /api/v1/slots?service_id=birth-chart&from=YYYY-MM-DD&to=YYYY-MM-DD`
+- Slots: `GET /api/v1/slots?service_id=birth-chart&from=YYYY-MM-DD&to=YYYY-MM-DD` — busy times include Google Calendar FreeBusy
+
+### Google Calendar setup
+
+Slots still use DB open hours (`availability_rules`). **Busy times** come from your bookings **plus** Google Calendar FreeBusy. On payment confirm, the backend creates a Calendar event (and tries a Meet link when mode is `google_meet`).
+
+**Required env (backend `.env`):**
+
+| Variable | What it is |
+|---|---|
+| `GOOGLE_CALENDAR_ID` | Calendar ID to read/write (often your Gmail, or the ID from calendar settings) |
+| `GOOGLE_SERVICE_ACCOUNT_FILE` | Path to the service-account JSON key file **or** |
+| `GOOGLE_SERVICE_ACCOUNT_JSON` | Same JSON as one line (use one of FILE / JSON) |
+| `GOOGLE_CALENDAR_IMPERSONATE_EMAIL` | Optional. Workspace user to impersonate (needed for reliable Meet links) |
+
+**How to get them:**
+
+1. [Google Cloud Console](https://console.cloud.google.com/) → create/select a project.
+2. **APIs & Services → Library** → enable **Google Calendar API**.
+3. **APIs & Services → Credentials → Create credentials → Service account**  
+   - Name e.g. `astroslayer-calendar` → Create → skip optional roles → Done.
+4. Open the service account → **Keys → Add key → Create new key → JSON** → download the file.  
+   - Put it somewhere outside git (e.g. `backend/secrets/google-service-account.json`) and set `GOOGLE_SERVICE_ACCOUNT_FILE`.  
+   - Note the `client_email` inside the JSON (`…@….iam.gserviceaccount.com`).
+5. In [Google Calendar](https://calendar.google.com/) (the calendar you book against):  
+   - **Settings → [calendar] → Share with specific people** → add the service account `client_email`  
+   - Permission: **Make changes to events**  
+   - Copy **Calendar ID** from **Integrate calendar** (email-looking id) → `GOOGLE_CALENDAR_ID`.
+6. Restart the API. Block a time on that calendar → that slot should disappear from `/book/...`. After a paid booking, an event should appear on the calendar.
+
+**Meet links:** Creating Google Meet via a raw service account often fails on personal Gmail. Options: (a) event is still created without Meet and you add a link manually, or (b) use Google Workspace + domain-wide delegation and set `GOOGLE_CALENDAR_IMPERSONATE_EMAIL` to the Workspace user who owns the calendar.
+
+**Without these env vars:** booking keeps working; FreeBusy/write-back are skipped (DB busy only).
 
 **First admin** (SQL editor in Supabase):
 
@@ -53,7 +104,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000 — Sign in → complete profile → `/dashboard`.
+Open http://localhost:3000 — Sign in (first visit creates your account) → complete profile → `/dashboard`.
 
 Public pages still work with seed data if the API/DB is down.
 

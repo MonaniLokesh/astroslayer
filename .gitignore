@@ -22,3 +22,8 @@ frontend/.env*.local
 # Env
 .env
 .env.local
+
+# Google service account keys
+backend/secrets/
+**/*service-account*.json
+**/google-credentials*.json

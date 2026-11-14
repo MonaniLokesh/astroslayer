@@ -2,7 +2,16 @@ import { SEED_CATALOG } from "./seed";
 import type { Catalog, Package, PublicSettings, Service, Testimonial } from "./types";
 import { createClient } from "@/lib/supabase/client";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
+/** Browser uses same-origin `/api/v1` (Next rewrite) to avoid CORS; server hits backend directly. */
+function apiBase(): string {
+  const configured = process.env.NEXT_PUBLIC_API_URL;
+  if (typeof window === "undefined") {
+    if (configured?.startsWith("http")) return configured;
+    return process.env.API_BACKEND_URL ?? "http://127.0.0.1:8000/api/v1";
+  }
+  if (configured?.startsWith("http")) return configured;
+  return configured || "/api/v1";
+}
 
 export type Profile = {
   id: string;
@@ -48,7 +57,7 @@ export type CreateOrderResponse = {
 };
 
 async function getJson<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_URL}${path}`, {
+  const res = await fetch(`${apiBase()}${path}`, {
     ...init,
     next: init?.cache ? undefined : { revalidate: 120 },
   });
@@ -90,7 +99,7 @@ export async function getSlots(
     to,
     tz,
   });
-  const res = await fetch(`${API_URL}/slots?${params}`, { cache: "no-store" });
+  const res = await fetch(`${apiBase()}/slots?${params}`, { cache: "no-store" });
   if (!res.ok) throw new Error("Could not load available slots");
   return res.json();
 }
@@ -108,7 +117,7 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
     headers.set("Authorization", `Bearer ${session.access_token}`);
   }
 
-  const res = await fetch(`${API_URL}${path}`, { ...init, headers, cache: "no-store" });
+  const res = await fetch(`${apiBase()}${path}`, { ...init, headers, cache: "no-store" });
   if (!res.ok) {
     let message = `Request failed (${res.status})`;
     try {

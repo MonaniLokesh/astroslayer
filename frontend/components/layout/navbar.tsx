@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { Menu, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
 const links = [
@@ -21,13 +22,56 @@ export function Navbar() {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+  const [authReady, setAuthReady] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
+    let ticking = false;
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        const next = window.scrollY > 24;
+        setScrolled((prev) => (prev === next ? prev : next));
+        ticking = false;
+      });
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  useEffect(() => {
+    const supabase = createClient();
+    let cancelled = false;
+
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (cancelled) return;
+      setSignedIn(Boolean(session));
+      setAuthReady(true);
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSignedIn(Boolean(session));
+      setAuthReady(true);
+    });
+
+    return () => {
+      cancelled = true;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  const accountHref = signedIn ? "/dashboard" : "/login";
+  const accountLabel = signedIn ? "Dashboard" : "Sign in";
+
+  const mobileLinks = [
+    { href: "/", label: "Home" },
+    ...links,
+    { href: accountHref, label: accountLabel },
+  ];
 
   return (
     <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 md:px-6">
@@ -71,8 +115,13 @@ export function Navbar() {
         </ul>
 
         <div className="flex items-center gap-2">
-          <Button asChild variant="ghost" size="sm" className="hidden rounded-full sm:inline-flex">
-            <Link href="/login">Sign in</Link>
+          <Button
+            asChild
+            variant="ghost"
+            size="sm"
+            className={cn("hidden rounded-full sm:inline-flex", !authReady && "invisible")}
+          >
+            <Link href={accountHref}>{accountLabel}</Link>
           </Button>
           <Button asChild size="sm" className="rounded-full px-4">
             <Link href="/book/birth-chart">Book a session</Link>
@@ -88,9 +137,9 @@ export function Navbar() {
                 <SheetTitle className="font-display text-2xl">AstroSlayer</SheetTitle>
               </SheetHeader>
               <ul className="mt-8 space-y-1">
-                {[{ href: "/", label: "Home" }, ...links, { href: "/login", label: "Sign in" }, { href: "/dashboard", label: "Dashboard" }].map((link, i) => (
+                {mobileLinks.map((link, i) => (
                   <motion.li
-                    key={link.href}
+                    key={`${link.href}-${link.label}`}
                     initial={{ opacity: 0, x: 16 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: 0.05 * i }}

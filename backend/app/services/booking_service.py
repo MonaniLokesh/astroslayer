@@ -1,17 +1,19 @@
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from uuid import UUID
 
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.data.seed import SERVICES as SEED_SERVICES
 from app.models.availability import AvailabilityException, AvailabilityRule
 from app.models.booking import Booking, BookingStatus, ConsultMode
 from app.models.catalog import Service, SettingsRow
 from app.models.profile import Profile
 from app.schemas.booking import BookingCreate
+from app.services import google_calendar
 from app.services.slots import (
     AvailabilityExceptionData,
     AvailabilityWindow,
@@ -19,6 +21,34 @@ from app.services.slots import (
     SlotSettings,
     generate_slots,
 )
+
+
+async def resolve_service(db: AsyncSession, service_ref: str) -> Service | None:
+    """Resolve by UUID, slug, or seed catalog id (svc-career → career)."""
+    try:
+        svc_uuid = UUID(service_ref)
+    except ValueError:
+        svc_uuid = None
+
+    if svc_uuid is not None:
+        service = await db.get(Service, svc_uuid)
+        if service and service.is_active:
+            return service
+
+    service = (
+        await db.execute(select(Service).where(Service.slug == service_ref, Service.is_active.is_(True)))
+    ).scalar_one_or_none()
+    if service:
+        return service
+
+    seed = next((s for s in SEED_SERVICES if s["id"] == service_ref or s["slug"] == service_ref), None)
+    if seed:
+        return (
+            await db.execute(
+                select(Service).where(Service.slug == seed["slug"], Service.is_active.is_(True))
+            )
+        ).scalar_one_or_none()
+    return None
 
 
 async def expire_stale_holds(db: AsyncSession) -> None:
@@ -34,12 +64,18 @@ async def expire_stale_holds(db: AsyncSession) -> None:
     )
 
 
-async def load_slot_context(db: AsyncSession, service: Service) -> tuple[
+async def load_slot_context(
+    db: AsyncSession,
+    service: Service,
+    range_from: date | None = None,
+    range_to: date | None = None,
+) -> tuple[
     SlotSettings,
     list[AvailabilityWindow],
     list[AvailabilityExceptionData],
     list[BusyInterval],
 ]:
+    del service  # reserved if per-service calendars are added later
     settings_row = await db.get(SettingsRow, 1)
     slot_settings = SlotSettings(
         timezone=(settings_row.timezone if settings_row else None) or "Asia/Kolkata",
@@ -86,6 +122,12 @@ async def load_slot_context(db: AsyncSession, service: Service) -> tuple[
                 continue
         busy.append(BusyInterval(start=b.start_at, end=b.end_at))
 
+    fb_from = range_from or now.date()
+    fb_to = range_to or (fb_from + timedelta(days=slot_settings.max_advance_days))
+    time_min = datetime.combine(fb_from, time.min, tzinfo=timezone.utc)
+    time_max = datetime.combine(fb_to + timedelta(days=1), time.min, tzinfo=timezone.utc)
+    busy.extend(await google_calendar.fetch_busy_intervals(time_min, time_max))
+
     return slot_settings, windows, exc_data, busy
 
 
@@ -95,7 +137,9 @@ async def get_slots_for_service(
     range_from: date,
     range_to: date,
 ) -> tuple[SlotSettings, dict[str, list[str]]]:
-    slot_settings, windows, exc_data, busy = await load_slot_context(db, service)
+    slot_settings, windows, exc_data, busy = await load_slot_context(
+        db, service, range_from, range_to
+    )
     slots = generate_slots(
         range_start=range_from,
         range_end=range_to,
@@ -134,8 +178,8 @@ async def create_booking_hold(
     if not body.consent_given:
         raise ValueError("consent_required")
 
-    service = await db.get(Service, body.service_id)
-    if not service or not service.is_active:
+    service = await resolve_service(db, body.service_id)
+    if not service:
         raise ValueError("service_not_found")
 
     try:
