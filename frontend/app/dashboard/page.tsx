@@ -3,14 +3,24 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { AccountPanel } from "@/components/dashboard/account-panel";
+import { EmptyPanel } from "@/components/dashboard/empty-panel";
+import { PageHeader } from "@/components/marketing/page-header";
+import { Reveal, Stagger, StaggerItem } from "@/components/motion/reveal";
 import { Button } from "@/components/ui/button";
 import { getMe, type Profile } from "@/lib/api";
 import { createClient } from "@/lib/supabase/client";
+
+function firstName(fullName: string | null): string | null {
+  const token = fullName?.trim().split(/\s+/).filter(Boolean)[0];
+  return token || null;
+}
 
 export default function DashboardPage() {
   const router = useRouter();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     getMe()
@@ -20,8 +30,12 @@ export default function DashboardPage() {
           return;
         }
         setProfile(p);
+        setLoading(false);
       })
-      .catch((err: Error) => setError(err.message));
+      .catch((err: Error) => {
+        setError(err.message);
+        setLoading(false);
+      });
   }, [router]);
 
   async function signOut() {
@@ -30,41 +44,70 @@ export default function DashboardPage() {
     router.replace("/");
   }
 
-  return (
-    <section className="mx-auto min-h-[100svh] max-w-content px-5 pb-20 pt-28 md:px-8">
-      <p className="text-xs uppercase tracking-[0.22em] text-primary">Client dashboard</p>
-      <h1 className="mt-3 font-display text-4xl md:text-5xl">Your consultations</h1>
-      <p className="mt-3 max-w-xl text-muted-foreground">
-        Booking history and package credits arrive in the next milestone. You are signed in.
-      </p>
+  if (loading) {
+    return (
+      <section className="flex min-h-[100svh] items-center justify-center px-5 pt-28 text-muted-foreground">
+        Loading your dashboard…
+      </section>
+    );
+  }
 
-      {error ? (
-        <p className="mt-6 text-sm text-destructive">
-          {error}. Ensure the backend has DATABASE_URL and SUPABASE_JWT_SECRET set.
+  if (error || !profile) {
+    return (
+      <section className="mx-auto min-h-[100svh] max-w-content px-5 pb-20 pt-28 md:px-8">
+        <p className="text-sm text-destructive">
+          {error || "Could not load profile"}. Ensure the backend has DATABASE_URL and
+          SUPABASE_JWT_SECRET set.
         </p>
-      ) : null}
+      </section>
+    );
+  }
 
-      {profile ? (
-        <div className="mt-10 rounded-2xl border border-border bg-card p-6">
-          <p className="font-display text-2xl">{profile.full_name}</p>
-          <p className="mt-2 text-sm text-muted-foreground">{profile.email}</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {profile.phone} · {profile.timezone}
-          </p>
-          <p className="mt-4 text-xs uppercase tracking-wider text-primary">Role: {profile.role}</p>
-        </div>
-      ) : !error ? (
-        <p className="mt-10 text-muted-foreground">Loading…</p>
-      ) : null}
+  const welcome = firstName(profile.full_name);
+  const title = welcome ? `Welcome back, ${welcome}` : "Welcome back";
 
-      <div className="mt-8 flex flex-wrap gap-3">
-        <Button asChild className="rounded-full">
-          <Link href="/book/birth-chart">Book a session</Link>
-        </Button>
-        <Button variant="outline" className="rounded-full" onClick={signOut}>
-          Sign out
-        </Button>
-      </div>
-    </section>
+  return (
+    <>
+      <PageHeader
+        eyebrow="Client dashboard"
+        title={title}
+        description="Your consultations live here. Booking history and package credits arrive in the next milestone."
+      />
+
+      <section className="mx-auto max-w-content space-y-8 px-5 py-12 md:px-8 md:py-16">
+        <Reveal>
+          <AccountPanel profile={profile} />
+        </Reveal>
+
+        <Stagger className="grid gap-4 md:grid-cols-2">
+          <StaggerItem>
+            <EmptyPanel
+              title="Upcoming sessions"
+              body="Confirmed bookings will show here with time, mode, and join details."
+              action={
+                <Button asChild size="sm" className="rounded-full">
+                  <Link href="/book/birth-chart">Book a session</Link>
+                </Button>
+              }
+            />
+          </StaggerItem>
+          <StaggerItem>
+            <EmptyPanel
+              title="Package credits"
+              body="Active packages and remaining credits will appear here once packages ship."
+            />
+          </StaggerItem>
+        </Stagger>
+
+        <Reveal delay={0.08} className="flex flex-wrap gap-3">
+          <Button asChild className="rounded-full">
+            <Link href="/book/birth-chart">Book a session</Link>
+          </Button>
+          <Button variant="outline" className="rounded-full" onClick={signOut}>
+            Sign out
+          </Button>
+        </Reveal>
+      </section>
+    </>
   );
 }
