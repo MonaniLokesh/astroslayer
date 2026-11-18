@@ -37,7 +37,7 @@ declare global {
 const detailsSchema = z.object({
   birth_name: z.string().min(1, "Required"),
   birth_date: z.string().min(1, "Required"),
-  birth_time: z.string().optional(),
+  birth_time: z.string().min(1, "Required"),
   birth_place: z.string().min(1, "Required"),
   question: z.string().optional(),
   mode: z.enum(["phone", "google_meet", "whatsapp_video"]),
@@ -185,9 +185,9 @@ export function BookingWizard({ service }: { service: Service }) {
         client_timezone: tz,
         birth_name: values.birth_name,
         birth_date: values.birth_date,
-        birth_time: values.birth_time || null,
+        birth_time: values.birth_time,
         birth_place: values.birth_place,
-        question: values.question || null,
+        question: values.question?.trim() || null,
         consent_given: true,
       });
       setBooking(created);
@@ -363,12 +363,12 @@ export function BookingWizard({ service }: { service: Service }) {
             </p>
           ) : null}
 
-          <Field label="Birth name" error={form.formState.errors.birth_name?.message}>
+          <Field label="Birth name" required error={form.formState.errors.birth_name?.message}>
             <input className={inputClass} {...form.register("birth_name")} />
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="text-sm">
-              <span className="text-muted-foreground">Birth date</span>
+              <FieldLabel required>Birth date</FieldLabel>
               <Controller
                 control={form.control}
                 name="birth_date"
@@ -388,7 +388,7 @@ export function BookingWizard({ service }: { service: Service }) {
               ) : null}
             </div>
             <div className="text-sm">
-              <span className="text-muted-foreground">Birth time (optional)</span>
+              <FieldLabel required>Birth time</FieldLabel>
               <Controller
                 control={form.control}
                 name="birth_time"
@@ -397,18 +397,24 @@ export function BookingWizard({ service }: { service: Service }) {
                     value={field.value}
                     onChange={field.onChange}
                     onBlur={field.onBlur}
+                    error={Boolean(form.formState.errors.birth_time)}
                   />
                 )}
               />
+              {form.formState.errors.birth_time ? (
+                <span className="mt-1 block text-xs text-destructive">
+                  {form.formState.errors.birth_time.message}
+                </span>
+              ) : null}
             </div>
           </div>
-          <Field label="Birth place" error={form.formState.errors.birth_place?.message}>
+          <Field label="Birth place" required error={form.formState.errors.birth_place?.message}>
             <input className={inputClass} {...form.register("birth_place")} />
           </Field>
           <Field label="What do you want to ask? (optional)">
             <textarea className={cn(inputClass, "min-h-24")} {...form.register("question")} />
           </Field>
-          <Field label="Consultation mode">
+          <Field label="Consultation mode" required>
             <select className={inputClass} {...form.register("mode")}>
               {service.modes.map((m) => (
                 <option key={m} value={m}>
@@ -419,7 +425,10 @@ export function BookingWizard({ service }: { service: Service }) {
           </Field>
           <label className="flex items-start gap-3 text-sm text-muted-foreground">
             <input type="checkbox" className="mt-1" {...form.register("consent_given")} />
-            I consent to processing my birth details for this consultation (privacy policy).
+            <span>
+              I consent to processing my birth details for this consultation (privacy policy).
+              <RequiredMark />
+            </span>
           </label>
           {form.formState.errors.consent_given ? (
             <p className="text-xs text-destructive">{form.formState.errors.consent_given.message}</p>
@@ -467,18 +476,43 @@ export function BookingWizard({ service }: { service: Service }) {
 const inputClass =
   "mt-1 w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm text-foreground outline-none ring-ring focus:ring-1";
 
+function RequiredMark() {
+  return (
+    <span className="ml-0.5 text-primary" aria-hidden="true">
+      *
+    </span>
+  );
+}
+
+function FieldLabel({
+  children,
+  required,
+}: {
+  children: React.ReactNode;
+  required?: boolean;
+}) {
+  return (
+    <span className="text-muted-foreground">
+      {children}
+      {required ? <RequiredMark /> : null}
+    </span>
+  );
+}
+
 function Field({
   label,
+  required,
   error,
   children,
 }: {
   label: string;
+  required?: boolean;
   error?: string;
   children: React.ReactNode;
 }) {
   return (
     <label className="block text-sm">
-      <span className="text-muted-foreground">{label}</span>
+      <FieldLabel required={required}>{label}</FieldLabel>
       {children}
       {error ? <span className="mt-1 block text-xs text-destructive">{error}</span> : null}
     </label>

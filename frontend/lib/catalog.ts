@@ -12,7 +12,7 @@ function apiBase(): string {
 async function getJson<T>(path: string): Promise<T> {
   const res = await fetch(`${apiBase()}${path}`, {
     signal: AbortSignal.timeout(4_000),
-    next: { revalidate: 120 },
+    next: { revalidate: 30 },
   });
   if (!res.ok) {
     throw new Error(`API ${path} failed: ${res.status}`);

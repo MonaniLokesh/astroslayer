@@ -9,5 +9,4 @@ export const SERVICE_ICON: Record<string, LucideIcon> = {
 export const MODE_LABEL: Record<string, string> = {
   phone: "Phone",
   google_meet: "Google Meet",
-  whatsapp_video: "WhatsApp video",
 };

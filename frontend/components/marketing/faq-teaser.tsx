@@ -7,7 +7,7 @@ import { SectionHeading } from "./section-heading";
 const teasers = [
   {
     q: "How do consultations happen?",
-    a: "Phone, Google Meet, or WhatsApp video — you choose when booking.",
+    a: "Phone, Google Meet — you choose when booking.",
   },
   {
     q: "What should I prepare?",

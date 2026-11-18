@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { Clock, X } from "lucide-react";
+import { Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type Props = {
   value?: string;
   onChange: (value: string) => void;
   onBlur?: () => void;
+  error?: boolean;
   className?: string;
 };
 
@@ -39,7 +40,7 @@ const MINUTES = Array.from({ length: 60 }, (_, i) => i);
 const selectClass =
   "w-full rounded-lg border border-input bg-background px-2 py-2 text-sm text-foreground outline-none ring-ring focus:ring-1";
 
-export function BirthTimePicker({ value, onChange, onBlur, className }: Props) {
+export function BirthTimePicker({ value, onChange, onBlur, error, className }: Props) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const draftRef = useRef<Draft>({ hour12: 12, minute: 0, period: "AM" });
@@ -90,39 +91,13 @@ export function BirthTimePicker({ value, onChange, onBlur, className }: Props) {
           setOpen(true);
         }}
         className={cn(
-          "flex w-full items-center justify-between rounded-xl border border-input bg-background px-3 py-2.5 text-left text-sm outline-none ring-ring focus:ring-1",
+          "flex w-full items-center justify-between rounded-xl border bg-background px-3 py-2.5 text-left text-sm outline-none ring-ring focus:ring-1",
+          error ? "border-destructive" : "border-input",
           value ? "text-foreground" : "text-muted-foreground",
         )}
       >
         <span>{formatLabel(value)}</span>
-        <span className="flex items-center gap-1">
-          {value ? (
-            <span
-              role="button"
-              tabIndex={0}
-              aria-label="Clear birth time"
-              className="rounded-md p-0.5 text-muted-foreground hover:text-foreground"
-              onClick={(e) => {
-                e.stopPropagation();
-                onChange("");
-                setOpen(false);
-                onBlur?.();
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  onChange("");
-                  setOpen(false);
-                  onBlur?.();
-                }
-              }}
-            >
-              <X className="size-3.5" />
-            </span>
-          ) : null}
-          <Clock className="size-4 shrink-0 text-primary" />
-        </span>
+        <Clock className="size-4 shrink-0 text-primary" />
       </button>
 
       {open ? (
