@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { CtaBand } from "@/components/marketing/cta-band";
 import { PageHeader } from "@/components/marketing/page-header";
 import { ServiceGrid } from "@/components/marketing/services-preview";
-import { getCatalog } from "@/lib/api";
+import { getCatalog } from "@/lib/catalog";
 
 export const metadata: Metadata = {
   title: "Services",

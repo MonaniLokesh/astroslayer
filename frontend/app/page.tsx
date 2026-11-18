@@ -8,7 +8,7 @@ import { ServicesPreview } from "@/components/marketing/services-preview";
 import { StatsBand } from "@/components/marketing/stats-band";
 import { Testimonials } from "@/components/marketing/testimonials";
 import { ZodiacExplorer } from "@/components/marketing/zodiac-explorer";
-import { getCatalog } from "@/lib/api";
+import { getCatalog } from "@/lib/catalog";
 
 export default async function HomePage() {
   const catalog = await getCatalog();

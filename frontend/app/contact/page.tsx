@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ContactActions } from "@/components/marketing/contact-actions";
 import { PageHeader } from "@/components/marketing/page-header";
-import { getCatalog } from "@/lib/api";
+import { getCatalog } from "@/lib/catalog";
 
 export const metadata: Metadata = {
   title: "Contact",
