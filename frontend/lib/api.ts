@@ -1,7 +1,3 @@
-import { SEED_CATALOG } from "./seed";
-import type { Catalog, Package, PublicSettings, Service, Testimonial } from "./types";
-import { createClient } from "@/lib/supabase/client";
-
 /** Browser uses same-origin `/api/v1` (Next rewrite) to avoid CORS; server hits backend directly. */
 function apiBase(): string {
   const configured = process.env.NEXT_PUBLIC_API_URL;
@@ -56,37 +52,6 @@ export type CreateOrderResponse = {
   hold_expires_at: string | null;
 };
 
-async function getJson<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${apiBase()}${path}`, {
-    ...init,
-    next: init?.cache ? undefined : { revalidate: 120 },
-  });
-  if (!res.ok) {
-    throw new Error(`API ${path} failed: ${res.status}`);
-  }
-  return res.json() as Promise<T>;
-}
-
-export async function getCatalog(): Promise<Catalog> {
-  try {
-    const [servicesRes, packagesRes, testimonialsRes, settings] = await Promise.all([
-      getJson<{ services: Service[] }>("/services"),
-      getJson<{ packages: Package[] }>("/packages"),
-      getJson<{ testimonials: Testimonial[] }>("/testimonials"),
-      getJson<PublicSettings>("/settings/public"),
-    ]);
-
-    return {
-      services: servicesRes.services,
-      packages: packagesRes.packages,
-      testimonials: testimonialsRes.testimonials,
-      settings,
-    };
-  } catch {
-    return SEED_CATALOG;
-  }
-}
-
 export async function getSlots(
   serviceId: string,
   from: string,
@@ -106,6 +71,8 @@ export async function getSlots(
 
 /** Authenticated API helper (browser). Attaches Supabase access token. */
 export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  // Lazy import so server components that only need getCatalog don't pull the browser client.
+  const { createClient } = await import("@/lib/supabase/client");
   const supabase = createClient();
   const {
     data: { session },

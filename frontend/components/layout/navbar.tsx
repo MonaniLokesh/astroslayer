@@ -45,11 +45,18 @@ export function Navbar() {
     const supabase = createClient();
     let cancelled = false;
 
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (cancelled) return;
-      setSignedIn(Boolean(session));
-      setAuthReady(true);
-    });
+    supabase.auth
+      .getSession()
+      .then(({ data: { session } }) => {
+        if (cancelled) return;
+        setSignedIn(Boolean(session));
+      })
+      .catch(() => {
+        /* Supabase unreachable — treat as signed out */
+      })
+      .finally(() => {
+        if (!cancelled) setAuthReady(true);
+      });
 
     const {
       data: { subscription },

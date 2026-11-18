@@ -17,7 +17,7 @@ export const SEED_CATALOG: Catalog = {
       description:
         "A grounded reading of your natal chart — strengths, patterns, and timing — with clear guidance you can act on.",
       duration_min: 60,
-      price_inr: 349900,
+      price_inr: 1000,
       modes: ["phone", "google_meet"],
       sort_order: 1,
     },
@@ -28,8 +28,8 @@ export const SEED_CATALOG: Catalog = {
       description:
         "Clarity on work, timing for moves, and how your chart supports the path you are building.",
       duration_min: 45,
-      price_inr: 279900,
-      modes: ["phone", "google_meet", "whatsapp_video"],
+      price_inr: 1000,
+      modes: ["phone", "google_meet"],
       sort_order: 2,
     },
     {
@@ -39,7 +39,7 @@ export const SEED_CATALOG: Catalog = {
       description:
         "Relationship dynamics, compatibility themes, and practical remedies for harmony.",
       duration_min: 60,
-      price_inr: 399900,
+      price_inr: 1000,
       modes: ["phone", "google_meet"],
       sort_order: 3,
     },

@@ -13,26 +13,34 @@ Docs: `PRD.md`, `TRD.md`, `UI_UX.md`.
 2. **Authentication → URL configuration:**  
    - Site URL: `http://localhost:3000`  
    - Redirect URLs: `http://localhost:3000/auth/callback` **and** `http://127.0.0.1:3000/auth/callback`  
-   Pick one host in the browser and stick to it when requesting + opening the magic link (PKCE cookies are host-specific).
-3. **Email provider:** Authentication → Providers → **Email** → enabled (magic link / OTP).
-4. **Google provider (required for “Continue with Google”):**  
+   Pick one host in the browser for Google OAuth (PKCE cookies are host-specific).
+3. **Email provider:** Authentication → Providers → **Email** → enabled.
+4. **Custom SMTP (required to edit templates + for reliable OTP):** Supabase locks email template editing until SMTP is set. Built-in mailer is also **dev-only** (~2 emails/hour, team emails only) and always sends the default **magic-link** body.
+   - Create a [Resend](https://resend.com) account, verify your domain (or use Resend’s test sender while developing), create an API key.
+   - Supabase → **Authentication → Emails → SMTP Settings** → **Set up SMTP** / Enable Custom SMTP:
+     - Host `smtp.resend.com`, Port `465`, User `resend`, Password = Resend API key
+     - Sender email = a verified address (e.g. `noreply@yourdomain.com`)
+   - Then **Authentication → Rate Limits** → raise emails/hour (starts at 30 after custom SMTP).
+5. **OTP-only email template** (after SMTP is enabled): Authentication → Emails → Templates → **Magic Link**. Replace the body so it uses `{{ .Token }}` and **does not** include `{{ .ConfirmationURL }}` (that variable is what sends the URL). Subject e.g. `Your AstroSlayer sign-in code`:
+
+   ```html
+   <h2>Your sign-in code</h2>
+   <p>Enter this 6-digit code in AstroSlayer. It expires shortly and can only be used once.</p>
+   <p style="font-size:24px;letter-spacing:4px;"><strong>{{ .Token }}</strong></p>
+   ```
+
+6. **Google provider (required for “Continue with Google”):**  
    Without this step you get `Unsupported provider: provider is not enabled`.
    - [Google Cloud Console](https://console.cloud.google.com/) → APIs & Services → Credentials → Create **OAuth client ID** (Web application).
    - Authorized JavaScript origins: `http://localhost:3000`, `http://127.0.0.1:3000` (+ production origin).
    - Authorized redirect URIs: `https://<PROJECT_REF>.supabase.co/auth/v1/callback`  
      (copy the exact URI from Supabase → Authentication → Providers → Google).
    - Supabase → **Authentication → Providers → Google** → Enable → paste Client ID + Client Secret → Save.
-5. Copy Project URL and anon key (Settings → API). Newer projects sign user
+   - Until SMTP + OTP template are done, use **Continue with Google** for login testing.
+7. Copy Project URL and anon key (Settings → API). Newer projects sign user
    tokens with ES256 — the backend verifies them via JWKS using `SUPABASE_URL`
    alone. Only legacy HS256 projects still need `SUPABASE_JWT_SECRET`.
-6. Copy the Postgres connection string (Settings → Database). Prefer direct `5432` or session pooler; if using transaction pooler `:6543`, the backend already disables asyncpg statement cache.
-7. **Custom SMTP (required before go-live / reliable magic-link testing):** Supabase’s built-in mailer is **dev-only** (~2 emails/hour, **team member emails only**). Temp-mail / random addresses will fail or never arrive. Without custom SMTP you will see `email rate limit exceeded` after a couple of attempts.
-   - Create a [Resend](https://resend.com) account, verify your domain, create an API key.
-   - Supabase → **Authentication → Emails → SMTP Settings** → Enable Custom SMTP:
-     - Host `smtp.resend.com`, Port `465`, User `resend`, Password = Resend API key
-     - Sender email = a verified address (e.g. `noreply@yourdomain.com`)
-   - Then **Authentication → Rate Limits** → raise emails/hour (starts at 30 after custom SMTP).
-   - Until SMTP is set: enable Google (step 4) and use **Continue with Google** for login testing.
+8. Copy the Postgres connection string (Settings → Database). Prefer direct `5432` or session pooler; if using transaction pooler `:6543`, the backend already disables asyncpg statement cache.
 
 ### 2. Backend (port 8000)
 
