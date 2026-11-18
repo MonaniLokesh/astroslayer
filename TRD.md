@@ -153,8 +153,8 @@ RAZORPAY_KEY_ID=
 RAZORPAY_KEY_SECRET=
 RAZORPAY_WEBHOOK_SECRET=
 RESEND_API_KEY=
-EMAIL_FROM="Name <bookings@yourdomain.com>"
-ADMIN_NOTIFY_EMAIL=
+EMAIL_FROM="AstroSlayer <astroslayer369@gmail.com>"
+ADMIN_NOTIFY_EMAIL=astroslayer369@gmail.com
 ```
 
 **`frontend/.env.local`**

@@ -118,7 +118,7 @@ export async function createBooking(body: {
   client_timezone: string;
   birth_name: string;
   birth_date: string;
-  birth_time?: string | null;
+  birth_time: string;
   birth_place: string;
   question?: string | null;
   consent_given: boolean;

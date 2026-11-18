@@ -13,7 +13,7 @@ const STEPS = [
   {
     icon: CalendarCheck,
     title: "Meet at your time",
-    body: "Phone, Google Meet, or WhatsApp video. Shown in your timezone, no back-and-forth.",
+    body: "Phone, Google Meet. Shown in your timezone, no back-and-forth.",
   },
   {
     icon: NotebookPen,

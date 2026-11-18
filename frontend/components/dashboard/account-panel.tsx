@@ -1,4 +1,3 @@
-import { Badge } from "@/components/ui/badge";
 import type { Profile } from "@/lib/api";
 
 export function initialsFromName(name: string): string {
@@ -21,19 +20,14 @@ export function AccountPanel({ profile }: { profile: Profile }) {
   const name = profile.full_name?.trim() || "—";
   return (
     <div className="rounded-2xl border border-border bg-card/80 p-6 backdrop-blur md:p-8">
-      <div className="flex flex-wrap items-start gap-5">
+      <div className="flex flex-wrap items-center gap-5">
         <div
           aria-hidden
           className="flex size-16 shrink-0 items-center justify-center rounded-full border border-primary/30 bg-primary/10 font-display text-xl text-primary"
         >
           {initialsFromName(name === "—" ? "" : name)}
         </div>
-        <div className="min-w-0 flex-1 space-y-1">
-          <p className="font-display text-2xl text-foreground md:text-3xl">{name}</p>
-          <Badge variant="secondary" className="mt-2 capitalize">
-            {profile.role}
-          </Badge>
-        </div>
+        <p className="min-w-0 font-display text-2xl text-foreground md:text-3xl">{name}</p>
       </div>
       <dl className="mt-8 grid gap-4 sm:grid-cols-2">
         <Row label="Name" value={name} />

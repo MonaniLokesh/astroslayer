@@ -86,7 +86,7 @@ TESTIMONIALS = [
 PUBLIC_SETTINGS = {
     "business_name": "AstroSlayer",
     "timezone": "Asia/Kolkata",
-    "whatsapp_number": "+919876543210",
-    "email": "bookings@astroslayer.example",
+    "whatsapp_number": "+91 7297921109",
+    "email": "astroslayer369@gmail.com",
     "tagline": "Quiet clarity for the questions that matter",
 }
