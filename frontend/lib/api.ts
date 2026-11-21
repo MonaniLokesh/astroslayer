@@ -69,22 +69,50 @@ export async function getSlots(
   return res.json();
 }
 
-/** Authenticated API helper (browser). Attaches Supabase access token. */
+/** Authenticated API helper (browser). Sends httpOnly session cookies. */
 export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
-  // Lazy import so server components that only need getCatalog don't pull the browser client.
-  const { createClient } = await import("@/lib/supabase/client");
-  const supabase = createClient();
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-
   const headers = new Headers(init.headers);
-  headers.set("Content-Type", "application/json");
-  if (session?.access_token) {
-    headers.set("Authorization", `Bearer ${session.access_token}`);
+  if (init.body && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
   }
 
-  const res = await fetch(`${apiBase()}${path}`, { ...init, headers, cache: "no-store" });
+  const res = await fetch(`${apiBase()}${path}`, {
+    ...init,
+    headers,
+    credentials: "include",
+    cache: "no-store",
+  });
+
+  if (res.status === 401) {
+    // Soft-refresh once, then retry.
+    try {
+      const { refreshSession } = await import("@/lib/auth/client");
+      const ok = await refreshSession();
+      if (ok) {
+        const retry = await fetch(`${apiBase()}${path}`, {
+          ...init,
+          headers,
+          credentials: "include",
+          cache: "no-store",
+        });
+        if (!retry.ok) {
+          let message = `Request failed (${retry.status})`;
+          try {
+            const body = await retry.json();
+            message = body?.detail || body?.error?.message || message;
+          } catch {
+            /* ignore */
+          }
+          throw new Error(typeof message === "string" ? message : JSON.stringify(message));
+        }
+        if (retry.status === 204) return undefined as T;
+        return retry.json() as Promise<T>;
+      }
+    } catch {
+      /* fall through */
+    }
+  }
+
   if (!res.ok) {
     let message = `Request failed (${res.status})`;
     try {

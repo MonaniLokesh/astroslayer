@@ -4,303 +4,167 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, Suspense, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { createClient } from "@/lib/supabase/client";
+import { googleAuthUrl, login, signup } from "@/lib/auth/client";
 
-const OTP_COOLDOWN_SEC = 60;
-const OTP_LENGTH = 6;
-
-function friendlyAuthError(raw: string): string {
-  const msg = raw.toLowerCase();
-  if (msg.includes("provider is not enabled") || msg.includes("unsupported provider")) {
-    return "Google sign-in is not enabled yet. In Supabase: Authentication → Providers → Google → enable and add your Google Client ID/Secret (see README).";
-  }
-  if (msg.includes("rate limit") || msg.includes("over_email_send_rate_limit")) {
-    return "Email code limit hit (Supabase built-in mailer is ~2/hour). Wait about an hour, or add custom SMTP in Supabase. Temp-mail addresses won’t work until SMTP is set.";
-  }
-  if (msg.includes("not authorized") || msg.includes("email address not authorized")) {
-    return "This email isn’t allowed on the built-in mailer (team addresses only). Use a Supabase org member email, or enable custom SMTP.";
-  }
-  if (
-    msg.includes("otp") ||
-    msg.includes("token has expired") ||
-    msg.includes("token is expired") ||
-    msg.includes("invalid token") ||
-    msg.includes("email_not_confirmed")
-  ) {
-    return "That code is invalid or expired. Request a new one and try again.";
-  }
-  return raw;
-}
+type Mode = "login" | "signup";
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const next = searchParams.get("next") || "/dashboard";
   const authError = searchParams.get("error");
+  const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
-  const [otp, setOtp] = useState("");
-  const [step, setStep] = useState<"email" | "otp">("email");
-  const [status, setStatus] = useState<"idle" | "sending" | "verifying" | "error">("idle");
+  const [password, setPassword] = useState("");
+  const [status, setStatus] = useState<"idle" | "busy" | "error" | "ok">("idle");
   const [googleLoading, setGoogleLoading] = useState(false);
   const [message, setMessage] = useState("");
-  const [cooldownLeft, setCooldownLeft] = useState(0);
-
-  const configured =
-    Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL) &&
-    Boolean(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 
   useEffect(() => {
     if (authError === "auth") {
       setStatus("error");
-      setMessage(
-        "Sign-in couldn’t be completed. Try Google again, or request a new email code.",
-      );
+      setMessage("Sign-in couldn’t be completed. Try Google again, or use email and password.");
     }
   }, [authError]);
 
-  useEffect(() => {
-    if (cooldownLeft <= 0) return;
-    const id = window.setTimeout(() => setCooldownLeft((s) => s - 1), 1000);
-    return () => window.clearTimeout(id);
-  }, [cooldownLeft]);
-
-  async function signInWithGoogle() {
-    if (!configured) {
-      setStatus("error");
-      setMessage("Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to .env.local");
-      return;
-    }
+  function signInWithGoogle() {
     setGoogleLoading(true);
     setMessage("");
-    const supabase = createClient();
-    // Must match the browser host (localhost vs 127.0.0.1) or PKCE cookies won't exchange.
-    const origin = window.location.origin;
-    const { data, error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}`,
-        skipBrowserRedirect: true,
-      },
-    });
-    if (error) {
-      setGoogleLoading(false);
-      setStatus("error");
-      setMessage(friendlyAuthError(error.message));
-      return;
-    }
-    if (!data.url) {
-      setGoogleLoading(false);
-      setStatus("error");
-      setMessage("Could not start Google sign-in.");
-      return;
-    }
+    const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
+    window.location.assign(googleAuthUrl(safeNext));
+  }
 
-    // Catch "provider is not enabled" before leaving the app (raw JSON on supabase.co).
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    setStatus("busy");
+    setMessage("");
     try {
-      const probe = await fetch(data.url, { method: "GET", redirect: "manual" });
-      if (probe.status === 400) {
-        let detail = "Unsupported provider: provider is not enabled";
-        try {
-          const body = (await probe.json()) as { msg?: string };
-          if (body.msg) detail = body.msg;
-        } catch {
-          /* ignore parse errors */
-        }
-        setGoogleLoading(false);
-        setStatus("error");
-        setMessage(friendlyAuthError(detail));
+      if (mode === "signup") {
+        const res = await signup(email.trim(), password);
+        setStatus("ok");
+        setMessage(res.message);
+        setMode("login");
         return;
       }
-    } catch {
-      /* network/CORS — fall through to redirect */
+      await login(email.trim(), password);
+      const dest = next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
+      router.replace(dest);
+      router.refresh();
+    } catch (err) {
+      setStatus("error");
+      setMessage(err instanceof Error ? err.message : "Something went wrong");
     }
-
-    window.location.assign(data.url);
   }
-
-  async function sendOtp(e?: FormEvent) {
-    e?.preventDefault();
-    if (!configured) {
-      setStatus("error");
-      setMessage("Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to .env.local");
-      return;
-    }
-    if (cooldownLeft > 0) return;
-
-    setStatus("sending");
-    setMessage("");
-    const supabase = createClient();
-    const { error } = await supabase.auth.signInWithOtp({
-      email: email.trim(),
-      options: {
-        shouldCreateUser: true,
-      },
-    });
-    if (error) {
-      setStatus("error");
-      setMessage(friendlyAuthError(error.message));
-      return;
-    }
-    setCooldownLeft(OTP_COOLDOWN_SEC);
-    setStep("otp");
-    setOtp("");
-    setStatus("idle");
-    setMessage("Check your email for a 6-digit code.");
-  }
-
-  async function verifyOtp(e: FormEvent) {
-    e.preventDefault();
-    if (!configured) {
-      setStatus("error");
-      setMessage("Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to .env.local");
-      return;
-    }
-
-    const token = otp.replace(/\D/g, "");
-    if (token.length !== OTP_LENGTH) {
-      setStatus("error");
-      setMessage(`Enter the ${OTP_LENGTH}-digit code from your email.`);
-      return;
-    }
-
-    setStatus("verifying");
-    setMessage("");
-    const supabase = createClient();
-    const { error } = await supabase.auth.verifyOtp({
-      email: email.trim(),
-      token,
-      type: "email",
-    });
-    if (error) {
-      setStatus("error");
-      setMessage(friendlyAuthError(error.message));
-      return;
-    }
-
-    router.replace(next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard");
-    router.refresh();
-  }
-
-  function backToEmail() {
-    setStep("email");
-    setOtp("");
-    setStatus("idle");
-    setMessage("");
-  }
-
-  const sendDisabled = status === "sending" || cooldownLeft > 0;
-  const verifyDisabled = status === "verifying" || otp.replace(/\D/g, "").length !== OTP_LENGTH;
 
   return (
     <div className="mx-auto w-full max-w-md rounded-2xl border border-border bg-card/80 p-8 shadow-[0_0_60px_-20px_rgba(201,160,102,0.35)] backdrop-blur">
       <p className="text-xs uppercase tracking-[0.22em] text-primary">Sign in or create account</p>
       <h1 className="mt-3 font-display text-4xl text-foreground">Welcome</h1>
       <p className="mt-3 text-sm text-muted-foreground">
-        No password — Google or a 6-digit email code. First visit creates your account.
+        Continue with Google, or use email and password. New accounts need email verification before
+        sign-in.
       </p>
 
-      {step === "email" ? (
-        <>
-          <Button
-            type="button"
-            className="mt-8 w-full rounded-full"
-            size="lg"
-            disabled={googleLoading}
-            onClick={signInWithGoogle}
-          >
-            {googleLoading ? "Connecting…" : "Continue with Google"}
-          </Button>
+      <Button
+        type="button"
+        className="mt-8 w-full rounded-full"
+        size="lg"
+        disabled={googleLoading}
+        onClick={signInWithGoogle}
+      >
+        {googleLoading ? "Connecting…" : "Continue with Google"}
+      </Button>
 
-          <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground">
-            <span className="h-px flex-1 bg-border" />
-            or email
-            <span className="h-px flex-1 bg-border" />
-          </div>
+      <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground">
+        <span className="h-px flex-1 bg-border" />
+        or email
+        <span className="h-px flex-1 bg-border" />
+      </div>
 
-          <form onSubmit={sendOtp} className="space-y-3">
-            <label className="block text-sm text-muted-foreground" htmlFor="email">
-              Email
-            </label>
-            <input
-              id="email"
-              type="email"
-              required
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-xl border border-input bg-background px-4 py-3 text-sm outline-none ring-ring focus:ring-1"
-              placeholder="you@example.com"
-            />
-            <Button
-              type="submit"
-              variant="secondary"
-              className="w-full rounded-full"
-              disabled={sendDisabled}
-            >
-              {status === "sending"
-                ? "Sending…"
-                : cooldownLeft > 0
-                  ? `Resend in ${cooldownLeft}s`
-                  : "Send code"}
-            </Button>
-            <p className="text-xs text-muted-foreground">
-              New here? Same flow — no separate sign-up form.
-            </p>
-          </form>
-        </>
-      ) : (
-        <form onSubmit={verifyOtp} className="mt-8 space-y-3">
-          <p className="text-sm text-muted-foreground">
-            Code sent to <span className="text-foreground">{email}</span>
-          </p>
-          <label className="block text-sm text-muted-foreground" htmlFor="otp">
-            6-digit code
-          </label>
-          <input
-            id="otp"
-            type="text"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            pattern="[0-9]*"
-            maxLength={OTP_LENGTH}
-            required
-            value={otp}
-            onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, OTP_LENGTH))}
-            className="w-full rounded-xl border border-input bg-background px-4 py-3 text-center font-mono text-2xl tracking-[0.35em] outline-none ring-ring focus:ring-1"
-            placeholder="000000"
-            aria-label="6-digit verification code"
-          />
-          <Button
-            type="submit"
-            className="w-full rounded-full"
-            size="lg"
-            disabled={verifyDisabled}
-          >
-            {status === "verifying" ? "Verifying…" : "Verify and continue"}
-          </Button>
-          <div className="flex items-center justify-between gap-3 pt-1">
-            <button
-              type="button"
-              className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-              onClick={backToEmail}
-            >
-              Use a different email
-            </button>
-            <button
-              type="button"
-              className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline disabled:opacity-50"
-              disabled={sendDisabled}
-              onClick={() => sendOtp()}
-            >
-              {status === "sending"
-                ? "Sending…"
-                : cooldownLeft > 0
-                  ? `Resend in ${cooldownLeft}s`
-                  : "Resend code"}
-            </button>
-          </div>
-        </form>
-      )}
+      <div className="mb-4 flex gap-2">
+        <Button
+          type="button"
+          variant={mode === "login" ? "secondary" : "ghost"}
+          size="sm"
+          className="flex-1 rounded-full"
+          onClick={() => {
+            setMode("login");
+            setMessage("");
+            setStatus("idle");
+          }}
+        >
+          Sign in
+        </Button>
+        <Button
+          type="button"
+          variant={mode === "signup" ? "secondary" : "ghost"}
+          size="sm"
+          className="flex-1 rounded-full"
+          onClick={() => {
+            setMode("signup");
+            setMessage("");
+            setStatus("idle");
+          }}
+        >
+          Sign up
+        </Button>
+      </div>
+
+      <form onSubmit={onSubmit} className="space-y-3">
+        <label className="block text-sm text-muted-foreground" htmlFor="email">
+          Email
+        </label>
+        <input
+          id="email"
+          type="email"
+          required
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          className="w-full rounded-xl border border-input bg-background px-4 py-3 text-sm outline-none ring-ring focus:ring-1"
+          placeholder="you@example.com"
+        />
+        <label className="block text-sm text-muted-foreground" htmlFor="password">
+          Password
+        </label>
+        <input
+          id="password"
+          type="password"
+          required
+          minLength={8}
+          autoComplete={mode === "signup" ? "new-password" : "current-password"}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          className="w-full rounded-xl border border-input bg-background px-4 py-3 text-sm outline-none ring-ring focus:ring-1"
+          placeholder="At least 8 characters"
+        />
+        <Button
+          type="submit"
+          className="w-full rounded-full"
+          size="lg"
+          disabled={status === "busy"}
+        >
+          {status === "busy"
+            ? mode === "signup"
+              ? "Creating…"
+              : "Signing in…"
+            : mode === "signup"
+              ? "Create account"
+              : "Sign in"}
+        </Button>
+      </form>
+
+      <div className="mt-4 flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
+        <Link href="/forgot-password" className="underline-offset-4 hover:text-foreground hover:underline">
+          Forgot password?
+        </Link>
+        <Link
+          href="/verify-email"
+          className="underline-offset-4 hover:text-foreground hover:underline"
+        >
+          Resend verification
+        </Link>
+      </div>
 
       {message ? (
         <p

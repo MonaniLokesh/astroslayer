@@ -23,7 +23,7 @@ import {
 } from "@/lib/api";
 import { formatInr } from "@/lib/format";
 import type { Service } from "@/lib/types";
-import { createClient } from "@/lib/supabase/client";
+import { isSignedIn } from "@/lib/auth/client";
 import { useHydrated } from "@/lib/use-hydrated";
 import { cn } from "@/lib/utils";
 import "react-day-picker/style.css";
@@ -153,11 +153,8 @@ export function BookingWizard({ service }: { service: Service }) {
   );
 
   async function requireAuth(nextPath: string) {
-    const supabase = createClient();
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-    if (!session) {
+    const ok = await isSignedIn();
+    if (!ok) {
       router.push(`/login?next=${encodeURIComponent(nextPath)}`);
       return false;
     }
