@@ -25,8 +25,10 @@ export function PackageGrid({ packages, services }: { packages: Package[]; servi
           <StaggerItem key={pkg.id} className="h-full">
             <div
               className={cn(
-                "relative flex h-full flex-col rounded-2xl p-7 transition-transform duration-500 hover:-translate-y-1 md:p-8",
-                featured ? "border-glow animate-border-spin" : "border bg-card/60",
+                "relative flex h-full flex-col rounded-2xl p-7 transition-[transform,box-shadow,border-color] duration-500 hover:-translate-y-1 md:p-8",
+                featured
+                  ? "border-glow animate-border-spin hover:shadow-[0_0_40px_-6px_rgba(201,160,102,0.55)]"
+                  : "glow-hover border bg-card/60",
               )}
             >
               <div className="flex items-start justify-between gap-4">
@@ -45,7 +47,7 @@ export function PackageGrid({ packages, services }: { packages: Package[]; servi
                 ) : null}
               </div>
               {save > 0 ? (
-                <Badge className="mt-3 w-fit bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/15">
+                <Badge className="mt-3 w-fit bg-emerald-600/12 text-emerald-800 hover:bg-emerald-600/12">
                   You save {formatInr(save)}
                 </Badge>
               ) : null}
@@ -82,7 +84,7 @@ export function PackagesPreview({ packages, services }: { packages: Package[]; s
     <section className="relative px-5 py-24 md:px-8 md:py-32">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(201,160,102,0.07),transparent_60%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(201,160,102,0.18),transparent_60%)]"
       />
       <div className="relative mx-auto max-w-content">
         <SectionHeading

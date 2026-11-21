@@ -25,7 +25,7 @@ export function SpotlightCard({
       ref={ref}
       onPointerMove={onMove}
       className={cn(
-        "group relative overflow-hidden rounded-xl border bg-card/60 backdrop-blur-sm transition-colors duration-300 hover:border-primary/40",
+        "group relative overflow-hidden rounded-xl border bg-card/70 backdrop-blur-sm transition-[border-color,box-shadow] duration-300 hover:border-primary/45 hover:shadow-[0_0_28px_-10px_rgba(201,160,102,0.4)]",
         className,
       )}
     >
@@ -34,7 +34,7 @@ export function SpotlightCard({
         className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
         style={{
           background:
-            "radial-gradient(420px circle at var(--x, 50%) var(--y, 50%), rgba(201,160,102,0.14), transparent 45%)",
+            "radial-gradient(420px circle at var(--x, 50%) var(--y, 50%), rgba(201,160,102,0.16), transparent 48%)",
         }}
       />
       <div className="relative h-full">{children}</div>

@@ -73,7 +73,7 @@ export function Navbar() {
         className={cn(
           "mx-auto flex max-w-content items-center justify-between gap-4 rounded-full px-4 py-2.5 transition-all duration-500 md:px-5",
           scrolled
-            ? "border border-white/10 bg-background/70 shadow-[0_8px_40px_-12px_rgba(0,0,0,0.6)] backdrop-blur-xl"
+            ? "border border-border/80 bg-card/80 shadow-[0_8px_40px_-12px_rgba(26,28,31,0.12)] backdrop-blur-xl"
             : "border border-transparent",
         )}
       >
@@ -90,7 +90,7 @@ export function Navbar() {
                 {active ? (
                   <motion.span
                     layoutId="nav-pill"
-                    className="absolute inset-0 rounded-full bg-white/[0.07]"
+                    className="absolute inset-0 rounded-full bg-primary/10"
                     transition={{ type: "spring", stiffness: 380, damping: 30 }}
                   />
                 ) : null}
@@ -126,7 +126,7 @@ export function Navbar() {
                 <Menu />
               </Button>
             </SheetTrigger>
-            <SheetContent side="right" className="w-[280px] border-white/10 bg-background/95 backdrop-blur-xl">
+            <SheetContent side="right" className="w-[280px] border-border bg-card/95 backdrop-blur-xl">
               <SheetHeader>
                 <SheetTitle className="font-display text-2xl">AstroSlayer</SheetTitle>
               </SheetHeader>

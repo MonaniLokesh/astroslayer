@@ -5,8 +5,8 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AccountPanel } from "@/components/dashboard/account-panel";
 import { EmptyPanel } from "@/components/dashboard/empty-panel";
+import { AmbientSky } from "@/components/motion/ambient-sky";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion/reveal";
-import { Starfield } from "@/components/motion/starfield";
 import { Button } from "@/components/ui/button";
 import { logout } from "@/lib/auth/client";
 import { getMe, type Profile } from "@/lib/api";
@@ -78,12 +78,11 @@ export default function DashboardPage() {
           className="absolute inset-0"
           style={{
             background:
-              "radial-gradient(ellipse 60% 70% at 80% 0%, rgba(201,160,102,0.14), transparent 60%), linear-gradient(180deg, #0a0f16, hsl(215 33% 6%))",
+              "radial-gradient(ellipse 60% 70% at 80% 0%, rgba(201,160,102,0.2), transparent 60%), linear-gradient(180deg, #ebe6dc, hsl(40 22% 89%))",
           }}
         />
-        <div aria-hidden="true" className="bg-grid mask-fade-y absolute inset-0 opacity-50" />
-        <Starfield density={0.00025} meteors={false} />
-        <Reveal className="relative mx-auto max-w-content">
+        <AmbientSky density={0.0003} />
+        <Reveal className="relative z-10 mx-auto max-w-content">
           <p className="text-xs uppercase tracking-[0.22em] text-primary">Dashboard</p>
           <h1 className="mt-4 font-display text-4xl leading-tight tracking-tight text-foreground md:text-5xl">
             Welcome back{welcome ? "," : ""}

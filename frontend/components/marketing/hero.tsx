@@ -5,7 +5,7 @@ import { motion, useMotionValue, useScroll, useSpring, useTransform } from "moti
 import { useRef } from "react";
 import { ArrowRight, ChevronDown, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Starfield } from "@/components/motion/starfield";
+import { AmbientSky } from "@/components/motion/ambient-sky";
 import { useHydrated } from "@/lib/use-hydrated";
 import { ChartWheel } from "./chart-wheel";
 
@@ -46,26 +46,14 @@ export function Hero({ businessName, tagline }: { businessName: string; tagline:
         className="absolute inset-0"
         style={{
           background:
-            "radial-gradient(ellipse 60% 50% at 75% 35%, rgba(201,160,102,0.16), transparent 60%), radial-gradient(ellipse 50% 40% at 10% 85%, rgba(110,140,190,0.14), transparent 55%), linear-gradient(170deg, #0a0f16 0%, #0f1722 50%, #0a0f16 100%)",
+            "radial-gradient(ellipse 60% 50% at 75% 35%, rgba(201,160,102,0.2), transparent 60%), linear-gradient(170deg, #ebe6dc 0%, #e8e0d4 50%, #ebe6dc 100%)",
         }}
       />
-      <motion.div
-        aria-hidden="true"
-        className="absolute -left-40 top-1/3 h-[420px] w-[420px] rounded-full bg-[#6e8cbe]/10 blur-[110px]"
-        animate={enter ? { x: [0, 60, 0], y: [0, -40, 0] } : undefined}
-        transition={{ duration: 18, repeat: Infinity, ease: "easeInOut" }}
-      />
-      <motion.div
-        aria-hidden="true"
-        className="absolute -right-20 top-10 h-[380px] w-[380px] rounded-full bg-primary/15 blur-[120px]"
-        animate={enter ? { x: [0, -50, 0], y: [0, 50, 0] } : undefined}
-        transition={{ duration: 22, repeat: Infinity, ease: "easeInOut" }}
-      />
-      <Starfield />
+      <AmbientSky density={0.0003} />
 
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -right-28 top-1/2 w-[min(110vw,620px)] -translate-y-1/2 text-primary/25 [perspective:800px] md:right-0 md:w-[640px]"
+        className="pointer-events-none absolute -right-28 top-1/2 w-[min(110vw,620px)] -translate-y-1/2 text-primary/40 [perspective:800px] md:right-0 md:w-[640px]"
       >
         <motion.div style={enter ? { y: wheelY, x: wheelX, rotateX: wheelTilt } : undefined}>
           <motion.div
@@ -91,7 +79,7 @@ export function Hero({ businessName, tagline }: { businessName: string; tagline:
           initial={false}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, ease }}
-          className="mb-6 inline-flex w-fit items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs text-muted-foreground backdrop-blur"
+          className="mb-6 inline-flex w-fit items-center gap-2 rounded-full border border-border/80 bg-card/70 px-3 py-1 text-xs text-muted-foreground backdrop-blur"
         >
           <span className="relative flex size-2">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400/60" />
@@ -130,7 +118,7 @@ export function Hero({ businessName, tagline }: { businessName: string; tagline:
           transition={{ duration: 0.9, delay: enter ? 0.35 : 0, ease }}
           className="mt-6 max-w-xl font-display text-2xl font-light leading-snug text-foreground/90 md:text-3xl"
         >
-          Clarity under a <span className="text-gradient-copper animate-shimmer italic">quieter sky</span>
+          Clarity under a <span className="italic text-primary">quieter sky</span>
         </motion.p>
         <motion.p
           initial={false}
@@ -150,19 +138,19 @@ export function Hero({ businessName, tagline }: { businessName: string; tagline:
           <Button
             asChild
             size="lg"
-            className="group relative overflow-hidden rounded-full px-7 shadow-[0_0_40px_-8px_rgba(201,160,102,0.7)]"
+            className="group relative overflow-hidden rounded-full px-7 shadow-[0_0_28px_-10px_rgba(201,160,102,0.35)] hover:shadow-[0_0_32px_-8px_rgba(201,160,102,0.4)]"
           >
-            <Link href="#match">
+            <Link href="/book/birth-chart">
               <span
                 aria-hidden="true"
                 className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/35 to-transparent transition-transform duration-700 group-hover:translate-x-full"
               />
-              Find your session
+              Book a session
               <ArrowRight className="transition-transform group-hover:translate-x-1" />
             </Link>
           </Button>
           <Button asChild size="lg" variant="ghost" className="rounded-full text-muted-foreground hover:text-foreground">
-            <Link href="/services">Browse services</Link>
+            <Link href="#about">About the practice</Link>
           </Button>
         </motion.div>
 
@@ -178,8 +166,8 @@ export function Hero({ businessName, tagline }: { businessName: string; tagline:
       </motion.div>
 
       <motion.a
-        href="#match"
-        aria-label="Scroll to Match Finder"
+        href="#about"
+        aria-label="Scroll to About"
         initial={false}
         animate={enter ? { opacity: 1, y: [0, 8, 0] } : { opacity: 1 }}
         transition={{ y: { duration: 2, repeat: Infinity, ease: "easeInOut" } }}
