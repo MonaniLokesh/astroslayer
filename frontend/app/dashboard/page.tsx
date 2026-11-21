@@ -8,8 +8,8 @@ import { EmptyPanel } from "@/components/dashboard/empty-panel";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion/reveal";
 import { Starfield } from "@/components/motion/starfield";
 import { Button } from "@/components/ui/button";
+import { logout } from "@/lib/auth/client";
 import { getMe, type Profile } from "@/lib/api";
-import { createClient } from "@/lib/supabase/client";
 
 function firstName(fullName: string | null): string | null {
   const token = fullName?.trim().split(/\s+/).filter(Boolean)[0];
@@ -40,9 +40,13 @@ export default function DashboardPage() {
   }, [router]);
 
   async function signOut() {
-    const supabase = createClient();
-    await supabase.auth.signOut();
+    try {
+      await logout();
+    } catch {
+      /* still clear local navigation */
+    }
     router.replace("/");
+    router.refresh();
   }
 
   if (loading) {
@@ -58,7 +62,7 @@ export default function DashboardPage() {
       <section className="mx-auto min-h-[100svh] max-w-content px-5 pb-20 pt-28 md:px-8">
         <p className="text-sm text-destructive">
           {error || "Could not load profile"}. Ensure the backend has DATABASE_URL and
-          SUPABASE_JWT_SECRET set.
+          JWT_SECRET set.
         </p>
       </section>
     );

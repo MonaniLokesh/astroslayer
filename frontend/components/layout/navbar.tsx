@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { Menu, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { createClient } from "@/lib/supabase/client";
+import { isSignedIn } from "@/lib/auth/client";
 import { cn } from "@/lib/utils";
 
 const links = [
@@ -42,34 +42,21 @@ export function Navbar() {
   }, []);
 
   useEffect(() => {
-    const supabase = createClient();
     let cancelled = false;
-
-    supabase.auth
-      .getSession()
-      .then(({ data: { session } }) => {
-        if (cancelled) return;
-        setSignedIn(Boolean(session));
+    isSignedIn()
+      .then((ok) => {
+        if (!cancelled) setSignedIn(ok);
       })
       .catch(() => {
-        /* Supabase unreachable — treat as signed out */
+        /* API unreachable — treat as signed out */
       })
       .finally(() => {
         if (!cancelled) setAuthReady(true);
       });
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSignedIn(Boolean(session));
-      setAuthReady(true);
-    });
-
     return () => {
       cancelled = true;
-      subscription.unsubscribe();
     };
-  }, []);
+  }, [pathname]);
 
   const accountHref = signedIn ? "/dashboard" : "/login";
   const accountLabel = signedIn ? "Dashboard" : "Sign in";

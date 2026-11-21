@@ -4,8 +4,10 @@ from app.models.booking import Booking, UserPackage
 from app.models.catalog import Package, Service, SettingsRow, Testimonial
 from app.models.payment import Payment, WebhookEvent
 from app.models.profile import Profile
+from app.models.user import User
 
 __all__ = [
+    "User",
     "Profile",
     "Service",
     "Package",
