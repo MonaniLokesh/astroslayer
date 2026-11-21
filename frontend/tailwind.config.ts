@@ -124,14 +124,25 @@ export default {
   				to: {
   					'--border-angle': '360deg'
   				}
-  			}
+  			},
+  			aurora: {
+  				'0%': { transform: 'rotate(0deg) scale(1)' },
+  				'50%': { transform: 'rotate(180deg) scale(1.08)' },
+  				'100%': { transform: 'rotate(360deg) scale(1)' },
+  			},
+  			'pulse-soft': {
+  				'0%, 100%': { opacity: '0.28' },
+  				'50%': { opacity: '0.48' },
+  			},
   		},
   		animation: {
   			'accordion-down': 'accordion-down 0.2s ease-out',
   			'accordion-up': 'accordion-up 0.2s ease-out',
   			marquee: 'marquee 40s linear infinite',
   			shimmer: 'shimmer 3s linear infinite',
-  			'border-spin': 'border-spin 6s linear infinite'
+  			'border-spin': 'border-spin 6s linear infinite',
+  			aurora: 'aurora 36s linear infinite',
+  			'pulse-soft': 'pulse-soft 7s ease-in-out infinite',
   		}
   	}
   },

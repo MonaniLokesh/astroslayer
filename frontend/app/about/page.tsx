@@ -32,8 +32,8 @@ export default function AboutPage() {
       <section className="mx-auto max-w-content px-5 py-20 md:px-8 md:py-28">
         <div className="grid items-center gap-14 md:grid-cols-[1fr_1.1fr]">
           <Reveal>
-            <div className="relative aspect-[4/5] overflow-hidden rounded-3xl border bg-[radial-gradient(ellipse_70%_60%_at_40%_30%,rgba(201,160,102,0.2),transparent_60%),linear-gradient(160deg,#0c1118,#151c26_55%,#1a2433)]">
-              <div className="absolute inset-0 flex items-center justify-center p-10 text-primary/40">
+            <div className="relative aspect-[4/5] overflow-hidden rounded-3xl border bg-[radial-gradient(ellipse_70%_60%_at_40%_30%,rgba(201,160,102,0.28),transparent_60%),linear-gradient(160deg,#f5f1ea,#ebe6dc_55%,#e3ddd2)]">
+              <div className="absolute inset-0 flex items-center justify-center p-10 text-primary/50">
                 <ChartWheel className="h-full w-full" />
               </div>
               <Badge variant="secondary" className="absolute bottom-5 left-5 backdrop-blur">
@@ -51,7 +51,7 @@ export default function AboutPage() {
               you can do next. No neon fear, no endless upsells.
             </p>
             <Button asChild size="lg" className="group rounded-full">
-              <Link href="/#match">
+              <Link href="/book/birth-chart">
                 Book a consultation <ArrowRight className="transition-transform group-hover:translate-x-1" />
               </Link>
             </Button>

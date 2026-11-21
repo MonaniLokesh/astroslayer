@@ -58,7 +58,7 @@ export function ContactActions({
               <p className="font-display text-4xl text-primary">
                 {formatInr(pkg ? pkg.price_inr : service.price_inr)}
               </p>
-              <Link href="/#match" className="text-xs text-muted-foreground underline-offset-4 hover:underline">
+              <Link href="/services" className="text-xs text-muted-foreground underline-offset-4 hover:underline">
                 Change selection
               </Link>
               {!pkg ? (
@@ -118,7 +118,7 @@ export function ContactActions({
         <p>Working hours follow {settings.timezone}. Secure online payment comes with the full booking flow.</p>
         {!service ? (
           <Button asChild variant="secondary" className="rounded-full">
-            <Link href="/#match">Not sure which session? Try Match Finder</Link>
+            <Link href="/services">Browse services</Link>
           </Button>
         ) : null}
       </Reveal>

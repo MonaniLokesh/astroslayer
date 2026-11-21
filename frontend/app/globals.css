@@ -4,34 +4,40 @@
 
 @layer base {
   :root {
-    --void: #0c1118;
-    --slate: #151c26;
-    --stone: #e8ecf1;
-    --mist: #d5dbe3;
-    --ink: #121820;
-    --fog: #9aa6b5;
+    /* Cool greige beige + warm mid-gold (not pale tan, not neon) */
+    --void: #ebe6dc;
+    --slate: #e3ddd2;
+    --stone: #1a1c1f;
+    --mist: #6b6560;
+    --ink: #1a1c1f;
+    --fog: #8a847c;
     --copper: #c9a066;
-    --copper-bright: #e2bd85;
-    --line: rgba(201, 160, 102, 0.22);
+    --copper-bright: #dcc08a;
+    --line: rgba(201, 160, 102, 0.28);
 
-    --background: 215 33% 6%;
-    --foreground: 214 27% 93%;
-    --card: 215 30% 10%;
-    --card-foreground: 214 27% 93%;
-    --popover: 215 30% 9%;
-    --popover-foreground: 214 27% 93%;
+    /* ~#ebe6dc cool greige */
+    --background: 40 22% 89%;
+    /* ~#1a1c1f ink */
+    --foreground: 220 8% 11%;
+    /* ~#f5f1ea paper surface */
+    --card: 40 33% 94%;
+    --card-foreground: 220 8% 11%;
+    --popover: 40 33% 94%;
+    --popover-foreground: 220 8% 11%;
+    /* mid gold #c9a066 — readable on beige */
     --primary: 35 47% 59%;
-    --primary-foreground: 214 28% 8%;
-    --secondary: 215 25% 15%;
-    --secondary-foreground: 214 27% 93%;
-    --muted: 215 25% 14%;
-    --muted-foreground: 214 14% 66%;
-    --accent: 215 25% 16%;
-    --accent-foreground: 214 27% 96%;
-    --destructive: 0 62% 50%;
+    --primary-foreground: 220 8% 11%;
+    --secondary: 38 16% 88%;
+    --secondary-foreground: 220 8% 11%;
+    --muted: 38 14% 87%;
+    /* ~#6b6560 */
+    --muted-foreground: 30 6% 40%;
+    --accent: 38 18% 90%;
+    --accent-foreground: 220 8% 11%;
+    --destructive: 0 62% 46%;
     --destructive-foreground: 0 0% 98%;
-    --border: 215 22% 17%;
-    --input: 215 22% 19%;
+    --border: 35 12% 80%;
+    --input: 35 12% 80%;
     --ring: 35 47% 59%;
     --radius: 0.75rem;
   }
@@ -50,8 +56,8 @@
   }
 
   ::selection {
-    background: rgba(201, 160, 102, 0.35);
-    color: #fff;
+    background: rgba(201, 160, 102, 0.32);
+    color: #1a1c1f;
   }
 }
 
@@ -70,18 +76,15 @@
     text-wrap: balance;
   }
 
+  /* Soft accent italic — same family as primary, no metallic flash */
   .text-gradient-copper {
-    background: linear-gradient(110deg, #e2bd85 0%, #c9a066 35%, #f3dcb4 50%, #c9a066 65%, #e2bd85 100%);
-    background-size: 200% 100%;
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+    color: hsl(var(--primary));
   }
 
   .bg-grid {
     background-image:
-      linear-gradient(to right, rgba(232, 236, 241, 0.04) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(232, 236, 241, 0.04) 1px, transparent 1px);
+      linear-gradient(to right, rgba(26, 28, 31, 0.045) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(26, 28, 31, 0.045) 1px, transparent 1px);
     background-size: 56px 56px;
   }
 
@@ -97,7 +100,22 @@
     border: 1px solid transparent;
     background:
       linear-gradient(hsl(var(--card)), hsl(var(--card))) padding-box,
-      conic-gradient(from var(--border-angle), transparent 60%, #c9a066 80%, #f3dcb4 85%, transparent 95%) border-box;
+      conic-gradient(from var(--border-angle), transparent 55%, #c9a066 78%, #dcc08a 88%, transparent 96%) border-box;
+  }
+
+  .glow-hover {
+    transition:
+      box-shadow 0.35s ease,
+      border-color 0.35s ease,
+      transform 0.35s ease;
+  }
+
+  .glow-hover:hover {
+    border-color: rgba(201, 160, 102, 0.5);
+    box-shadow:
+      0 0 0 1px rgba(201, 160, 102, 0.2),
+      0 0 24px -6px rgba(201, 160, 102, 0.4),
+      0 10px 32px -16px rgba(26, 28, 31, 0.12);
   }
 }
 

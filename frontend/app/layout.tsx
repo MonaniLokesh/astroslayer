@@ -29,7 +29,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0a0f16",
+  themeColor: "#ebe6dc",
 };
 
 export default async function RootLayout({
@@ -40,7 +40,7 @@ export default async function RootLayout({
   const settings = await getPublicSettings();
 
   return (
-    <html lang="en" className="dark">
+    <html lang="en">
       <body className={`${display.variable} ${sans.variable} antialiased`}>
         <Providers>
           <Navbar />

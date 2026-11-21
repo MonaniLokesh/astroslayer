@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, Suspense, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { AmbientSky } from "@/components/motion/ambient-sky";
 import { googleAuthUrl, login, signup } from "@/lib/auth/client";
 
 type Mode = "login" | "signup";
@@ -57,7 +58,7 @@ function LoginForm() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-md rounded-2xl border border-border bg-card/80 p-8 shadow-[0_0_60px_-20px_rgba(201,160,102,0.35)] backdrop-blur">
+    <div className="mx-auto w-full max-w-md rounded-2xl border border-border bg-card/90 p-8 shadow-[0_0_60px_-20px_rgba(201,160,102,0.35)] backdrop-blur">
       <p className="text-xs uppercase tracking-[0.22em] text-primary">Sign in or create account</p>
       <h1 className="mt-3 font-display text-4xl text-foreground">Welcome</h1>
       <p className="mt-3 text-sm text-muted-foreground">
@@ -186,18 +187,21 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <section className="relative flex min-h-[100svh] items-center justify-center px-5 pb-16 pt-28">
+    <section className="relative flex min-h-[100svh] items-center justify-center overflow-hidden px-5 pb-16 pt-28">
       <div
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            "radial-gradient(ellipse 60% 40% at 50% 20%, rgba(201,160,102,0.12), transparent 55%)",
+            "radial-gradient(ellipse 60% 40% at 50% 20%, rgba(201,160,102,0.24), transparent 55%)",
         }}
         aria-hidden
       />
-      <Suspense fallback={<div className="text-muted-foreground">Loading…</div>}>
-        <LoginForm />
-      </Suspense>
+      <AmbientSky density={0.00028} className="opacity-90" />
+      <div className="relative z-10 w-full">
+        <Suspense fallback={<div className="text-muted-foreground">Loading…</div>}>
+          <LoginForm />
+        </Suspense>
+      </div>
     </section>
   );
 }

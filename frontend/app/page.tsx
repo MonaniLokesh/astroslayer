@@ -1,8 +1,8 @@
+import { AboutPreview } from "@/components/marketing/about-preview";
 import { CtaBand } from "@/components/marketing/cta-band";
 import { FaqTeaser } from "@/components/marketing/faq-teaser";
 import { Hero } from "@/components/marketing/hero";
 import { HowItWorks } from "@/components/marketing/how-it-works";
-import { MatchFinder } from "@/components/marketing/match-finder";
 import { PackagesPreview } from "@/components/marketing/packages-preview";
 import { ServicesPreview } from "@/components/marketing/services-preview";
 import { StatsBand } from "@/components/marketing/stats-band";
@@ -16,7 +16,7 @@ export default async function HomePage() {
   return (
     <>
       <Hero businessName={catalog.settings.business_name} tagline={catalog.settings.tagline} />
-      <MatchFinder services={catalog.services} packages={catalog.packages} />
+      <AboutPreview />
       <StatsBand />
       <ServicesPreview services={catalog.services} />
       <ZodiacExplorer />

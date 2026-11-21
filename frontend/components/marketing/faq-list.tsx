@@ -6,7 +6,7 @@ export function FaqList({ items }: { items: Faq[] }) {
   return (
     <Accordion type="single" collapsible defaultValue="item-0" className="w-full">
       {items.map((item, i) => (
-        <AccordionItem key={item.q} value={`item-${i}`} className="border-white/10">
+        <AccordionItem key={item.q} value={`item-${i}`} className="border-border">
           <AccordionTrigger className="py-5 text-left font-display text-lg hover:text-primary hover:no-underline md:text-xl">
             {item.q}
           </AccordionTrigger>
