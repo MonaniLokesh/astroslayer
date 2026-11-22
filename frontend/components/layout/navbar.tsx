@@ -13,7 +13,6 @@ import { cn } from "@/lib/utils";
 const links = [
   { href: "/about", label: "About" },
   { href: "/services", label: "Services" },
-  { href: "/packages", label: "Packages" },
   { href: "/faq", label: "FAQ" },
   { href: "/contact", label: "Contact" },
 ];

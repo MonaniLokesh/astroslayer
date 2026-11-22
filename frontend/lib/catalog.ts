@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { SEED_CATALOG } from "./seed";
-import type { Catalog, Package, PublicSettings, Service, Testimonial } from "./types";
+import type { Catalog, PublicSettings, Service, Testimonial } from "./types";
 
 /** Server hits backend directly; keep in sync with `apiBase` server branch in `lib/api.ts`. */
 function apiBase(): string {
@@ -23,16 +23,14 @@ async function getJson<T>(path: string): Promise<T> {
 /** Dedupes layout + page + metadata catalog fetches within a single RSC request. */
 export const getCatalog = cache(async (): Promise<Catalog> => {
   try {
-    const [servicesRes, packagesRes, testimonialsRes, settings] = await Promise.all([
+    const [servicesRes, testimonialsRes, settings] = await Promise.all([
       getJson<{ services: Service[] }>("/services"),
-      getJson<{ packages: Package[] }>("/packages"),
       getJson<{ testimonials: Testimonial[] }>("/testimonials"),
       getJson<PublicSettings>("/settings/public"),
     ]);
 
     return {
       services: servicesRes.services,
-      packages: packagesRes.packages,
       testimonials: testimonialsRes.testimonials,
       settings,
     };

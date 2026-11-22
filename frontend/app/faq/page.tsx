@@ -27,10 +27,6 @@ const faqs = [
     a: "Cancel or reschedule up to 12 hours before the session. Later cancellations are generally non-refundable.",
   },
   {
-    q: "How do packages work?",
-    a: "Buy a bundle once and book each session when you are ready, within the package validity window (usually 90 days).",
-  },
-  {
     q: "Is this a guarantee of outcomes?",
     a: "No. Consultations are guidance and interpretation, not predictions with guaranteed results. See the disclaimer.",
   },

@@ -9,17 +9,6 @@ export type Service = {
   sort_order: number;
 };
 
-export type Package = {
-  id: string;
-  name: string;
-  description: string;
-  service_slug: string;
-  session_count: number;
-  validity_days: number;
-  price_inr: number;
-  sort_order: number;
-};
-
 export type Testimonial = {
   id: string;
   name: string;
@@ -39,7 +28,6 @@ export type PublicSettings = {
 
 export type Catalog = {
   services: Service[];
-  packages: Package[];
   testimonials: Testimonial[];
   settings: PublicSettings;
 };

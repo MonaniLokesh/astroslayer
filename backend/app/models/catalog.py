@@ -5,10 +5,19 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import Boolean, DateTime, Integer, Text, func
-from sqlalchemy.dialects.postgresql import ARRAY, UUID
+from sqlalchemy.dialects.postgresql import ARRAY, ENUM, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
+
+# Matches existing Postgres type from 0001_initial_schema (do not recreate).
+_CONSULT_MODE = ENUM(
+    "phone",
+    "google_meet",
+    "whatsapp_video",
+    name="consult_mode",
+    create_type=False,
+)
 
 
 class Service(Base):
@@ -21,7 +30,7 @@ class Service(Base):
     duration_min: Mapped[int] = mapped_column(Integer, nullable=False)
     price_inr: Mapped[int] = mapped_column(Integer, nullable=False)
     price_usd: Mapped[Optional[int]] = mapped_column(Integer)
-    modes: Mapped[List[str]] = mapped_column(ARRAY(Text), nullable=False, default=list)
+    modes: Mapped[List[str]] = mapped_column(ARRAY(_CONSULT_MODE), nullable=False, default=list)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

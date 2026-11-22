@@ -1,11 +1,10 @@
-/** Convert paise to a display string like ₹3,499 */
-export function formatInr(paise: number): string {
-  const rupees = Math.round(paise / 100);
+/** Format whole-rupee amounts like ₹1,711 */
+export function formatInr(rupees: number): string {
   return new Intl.NumberFormat("en-IN", {
     style: "currency",
     currency: "INR",
     maximumFractionDigits: 0,
-  }).format(rupees);
+  }).format(Math.round(rupees));
 }
 
 export function whatsappHref(phone: string, message?: string): string {

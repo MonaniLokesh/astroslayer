@@ -104,7 +104,7 @@ export default function DashboardPage() {
           <AccountPanel profile={profile} />
         </Reveal>
 
-        <Stagger className="grid gap-4 md:grid-cols-2">
+        <Stagger>
           <StaggerItem>
             <EmptyPanel
               title="Upcoming sessions"
@@ -114,12 +114,6 @@ export default function DashboardPage() {
                   <Link href="/services">Book a session</Link>
                 </Button>
               }
-            />
-          </StaggerItem>
-          <StaggerItem>
-            <EmptyPanel
-              title="Package credits"
-              body="Active packages and remaining credits will appear here once packages ship."
             />
           </StaggerItem>
         </Stagger>
