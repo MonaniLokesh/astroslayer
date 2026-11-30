@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     google_oauth_client_id: str = ""
     google_oauth_client_secret: str = ""
 
-    # Prefer Resend HTTP API for verify/reset emails (email/password signup).
+    # Prefer Resend HTTP API when sending transactional email.
     resend_api_key: str = ""
     # From address used by Resend and/or SMTP (must be allowed in Resend).
     email_from: str = ""

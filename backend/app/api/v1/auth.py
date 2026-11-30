@@ -23,19 +23,9 @@ from app.core.security import (
 )
 from app.models.profile import Profile, UserRole
 from app.models.user import User
-from app.schemas.auth import (
-    AuthUserOut,
-    ForgotPasswordRequest,
-    LoginRequest,
-    MessageOut,
-    ResetPasswordRequest,
-    SignupRequest,
-    TokenBody,
-)
+from app.schemas.auth import MessageOut
 from app.services.auth_tokens import (
     create_access_token,
-    create_email_verify_token,
-    create_password_reset_token,
     create_refresh_token,
     decode_token,
 )
@@ -44,8 +34,6 @@ from app.services.google_oauth import (
     exchange_code_for_tokens,
     fetch_google_userinfo,
 )
-from app.services.mailer import send_password_reset_email, send_verify_email
-from app.services.passwords import hash_password, verify_password
 
 logger = logging.getLogger(__name__)
 
@@ -107,68 +95,6 @@ async def _get_user_by_email(db: AsyncSession, email: str) -> Optional[User]:
     return result.scalar_one_or_none()
 
 
-@router.post("/signup", response_model=MessageOut, status_code=status.HTTP_201_CREATED)
-async def signup(
-    body: SignupRequest,
-    db: Annotated[AsyncSession, Depends(get_db)],
-) -> MessageOut:
-    _require_auth_config()
-    email = _normalize_email(str(body.email))
-    existing = await _get_user_by_email(db, email)
-    if existing:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already registered")
-
-    user = User(
-        id=uuid.uuid4(),
-        email=email,
-        password_hash=hash_password(body.password),
-        email_verified=False,
-    )
-    db.add(user)
-    await db.flush()  # users row must exist before profiles FK insert
-    db.add(
-        Profile(
-            id=user.id,
-            email=email,
-            role=UserRole.client,
-        )
-    )
-    await db.commit()
-
-    token = create_email_verify_token(user_id=user.id, email=email)
-    try:
-        await send_verify_email(to=email, token=token)
-    except Exception:
-        logger.exception("Failed to send verification email to %s", email)
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="Account created but verification email failed to send. Try again later.",
-        ) from None
-
-    return MessageOut(message="Check your email to verify your account before signing in.")
-
-
-@router.post("/login", response_model=AuthUserOut)
-async def login(
-    body: LoginRequest,
-    response: Response,
-    db: Annotated[AsyncSession, Depends(get_db)],
-) -> AuthUserOut:
-    _require_auth_config()
-    email = _normalize_email(str(body.email))
-    user = await _get_user_by_email(db, email)
-    if user is None or not user.password_hash or not verify_password(body.password, user.password_hash):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password")
-    if not user.email_verified:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Email not verified. Check your inbox for the verification link.",
-        )
-
-    set_auth_cookies(response, user_id=user.id, email=user.email)
-    return AuthUserOut(id=str(user.id), email=user.email, email_verified=user.email_verified)
-
-
 @router.post("/logout", response_model=MessageOut)
 async def logout(response: Response) -> MessageOut:
     clear_auth_cookies(response)
@@ -202,100 +128,6 @@ async def refresh(
 
     set_auth_cookies(response, user_id=user.id, email=user.email)
     return MessageOut(message="Session refreshed")
-
-
-@router.post("/verify-email", response_model=MessageOut)
-async def verify_email(
-    body: TokenBody,
-    db: Annotated[AsyncSession, Depends(get_db)],
-) -> MessageOut:
-    _require_auth_config()
-    try:
-        payload = decode_token(body.token, expected_type="email_verify")
-    except jwt.PyJWTError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid or expired verification link",
-        ) from exc
-
-    user_id = uuid.UUID(payload["sub"])
-    result = await db.execute(select(User).where(User.id == user_id))
-    user = result.scalar_one_or_none()
-    if user is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
-
-    token_email = (payload.get("email") or "").lower()
-    if token_email and token_email != user.email:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid verification link")
-
-    if not user.email_verified:
-        user.email_verified = True
-        user.updated_at = datetime.now(timezone.utc)
-        await db.commit()
-
-    return MessageOut(message="Email verified. You can sign in now.")
-
-
-@router.post("/resend-verification", response_model=MessageOut)
-async def resend_verification(
-    body: ForgotPasswordRequest,
-    db: Annotated[AsyncSession, Depends(get_db)],
-) -> MessageOut:
-    """Reuse email-only body; always return generic success."""
-    _require_auth_config()
-    email = _normalize_email(str(body.email))
-    user = await _get_user_by_email(db, email)
-    if user and not user.email_verified and user.password_hash:
-        token = create_email_verify_token(user_id=user.id, email=user.email)
-        try:
-            await send_verify_email(to=user.email, token=token)
-        except Exception:
-            logger.exception("Failed to resend verification to %s", email)
-    return MessageOut(message="If that account needs verification, a new email was sent.")
-
-
-@router.post("/forgot-password", response_model=MessageOut)
-async def forgot_password(
-    body: ForgotPasswordRequest,
-    db: Annotated[AsyncSession, Depends(get_db)],
-) -> MessageOut:
-    _require_auth_config()
-    email = _normalize_email(str(body.email))
-    user = await _get_user_by_email(db, email)
-    if user and user.password_hash:
-        token = create_password_reset_token(user_id=user.id, email=user.email)
-        try:
-            await send_password_reset_email(to=user.email, token=token)
-        except Exception:
-            logger.exception("Failed to send reset email to %s", email)
-    return MessageOut(message="If that email exists, a reset link was sent.")
-
-
-@router.post("/reset-password", response_model=MessageOut)
-async def reset_password(
-    body: ResetPasswordRequest,
-    db: Annotated[AsyncSession, Depends(get_db)],
-) -> MessageOut:
-    _require_auth_config()
-    try:
-        payload = decode_token(body.token, expected_type="password_reset")
-    except jwt.PyJWTError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid or expired reset link",
-        ) from exc
-
-    user_id = uuid.UUID(payload["sub"])
-    result = await db.execute(select(User).where(User.id == user_id))
-    user = result.scalar_one_or_none()
-    if user is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
-
-    user.password_hash = hash_password(body.password)
-    user.email_verified = True
-    user.updated_at = datetime.now(timezone.utc)
-    await db.commit()
-    return MessageOut(message="Password updated. You can sign in now.")
 
 
 @router.get("/google")
