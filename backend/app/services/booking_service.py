@@ -11,6 +11,7 @@ from app.data.seed import SERVICES as SEED_SERVICES
 from app.models.availability import AvailabilityException, AvailabilityRule
 from app.models.booking import Booking, BookingStatus, ConsultMode
 from app.models.catalog import Service, SettingsRow
+from app.models.natal_profile import NatalProfile
 from app.models.profile import Profile
 from app.schemas.booking import BookingCreate
 from app.services import google_calendar
@@ -178,6 +179,10 @@ async def create_booking_hold(
     if not body.consent_given:
         raise ValueError("consent_required")
 
+    natal = await db.get(NatalProfile, body.natal_profile_id)
+    if not natal or natal.user_id != user.id:
+        raise ValueError("natal_profile_not_found")
+
     service = await resolve_service(db, body.service_id)
     if not service:
         raise ValueError("service_not_found")
@@ -218,10 +223,11 @@ async def create_booking_hold(
         status=BookingStatus.pending_payment,
         mode=mode,
         client_timezone=body.client_timezone,
-        birth_name=body.birth_name,
-        birth_date=body.birth_date,
-        birth_time=body.birth_time,
-        birth_place=body.birth_place,
+        natal_profile_id=natal.id,
+        birth_name=natal.birth_name,
+        birth_date=natal.birth_date,
+        birth_time=natal.birth_time,
+        birth_place=natal.birth_place,
         question=body.question,
         consent_given=True,
         hold_expires_at=now + timedelta(minutes=hold_minutes),

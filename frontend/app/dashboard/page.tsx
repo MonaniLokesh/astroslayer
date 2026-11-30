@@ -9,7 +9,7 @@ import { AmbientSky } from "@/components/motion/ambient-sky";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion/reveal";
 import { Button } from "@/components/ui/button";
 import { logout } from "@/lib/auth/client";
-import { getMe, type Profile } from "@/lib/api";
+import { getMe, listNatalProfiles, type NatalProfile, type Profile } from "@/lib/api";
 
 function firstName(fullName: string | null): string | null {
   const token = fullName?.trim().split(/\s+/).filter(Boolean)[0];
@@ -20,17 +20,20 @@ function firstName(fullName: string | null): string | null {
 export default function DashboardPage() {
   const router = useRouter();
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [selfNatal, setSelfNatal] = useState<NatalProfile | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    getMe()
-      .then((p) => {
-        if (!p.full_name || !p.phone) {
+    Promise.all([getMe(), listNatalProfiles()])
+      .then(([p, natal]) => {
+        const self = natal.find((n) => n.is_self) ?? null;
+        if (!p.full_name || !p.phone || !self) {
           router.replace("/complete-profile");
           return;
         }
         setProfile(p);
+        setSelfNatal(self);
         setLoading(false);
       })
       .catch((err: Error) => {
@@ -101,7 +104,7 @@ export default function DashboardPage() {
 
       <section className="mx-auto max-w-content space-y-8 px-5 py-12 md:px-8 md:py-16">
         <Reveal>
-          <AccountPanel profile={profile} />
+          <AccountPanel profile={profile} natal={selfNatal} />
         </Reveal>
 
         <Stagger>
