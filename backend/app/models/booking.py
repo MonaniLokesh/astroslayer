@@ -61,6 +61,7 @@ class Booking(Base):
     meeting_link: Mapped[Optional[str]] = mapped_column(Text)
     google_event_id: Mapped[Optional[str]] = mapped_column(Text)
     client_timezone: Mapped[Optional[str]] = mapped_column(Text)
+    natal_profile_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True))
     birth_name: Mapped[str] = mapped_column(Text, nullable=False)
     birth_date: Mapped[date] = mapped_column(Date, nullable=False)
     birth_time: Mapped[Optional[time]] = mapped_column(Time)

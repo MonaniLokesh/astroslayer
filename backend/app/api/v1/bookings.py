@@ -25,6 +25,7 @@ def _to_out(booking, service: Service | None = None) -> BookingOut:
         status=booking.status.value if hasattr(booking.status, "value") else str(booking.status),
         mode=booking.mode.value if hasattr(booking.mode, "value") else str(booking.mode),
         client_timezone=booking.client_timezone,
+        natal_profile_id=booking.natal_profile_id,
         birth_name=booking.birth_name,
         birth_date=booking.birth_date,
         birth_time=booking.birth_time,
@@ -49,6 +50,8 @@ async def create_booking(
         code = str(exc)
         if code == "consent_required":
             raise HTTPException(status_code=400, detail="Consent is required") from exc
+        if code == "natal_profile_not_found":
+            raise HTTPException(status_code=404, detail="Natal profile not found") from exc
         if code == "service_not_found":
             raise HTTPException(status_code=404, detail="Service not found") from exc
         if code == "invalid_mode":

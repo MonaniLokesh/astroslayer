@@ -26,6 +26,7 @@ export type Booking = {
   status: string;
   mode: string;
   client_timezone: string | null;
+  natal_profile_id: string | null;
   birth_name: string;
   birth_date: string;
   birth_time: string | null;
@@ -35,6 +36,18 @@ export type Booking = {
   meeting_link: string | null;
   price_inr: number | null;
   service_name: string | null;
+};
+
+export type NatalProfile = {
+  id: string;
+  user_id: string;
+  is_self: boolean;
+  birth_name: string;
+  birth_date: string;
+  birth_time: string;
+  birth_place: string;
+  created_at?: string | null;
+  updated_at?: string | null;
 };
 
 export type SlotsResponse = {
@@ -139,15 +152,59 @@ export async function updateMe(body: {
   return apiFetch<Profile>("/me", { method: "PATCH", body: JSON.stringify(body) });
 }
 
+export async function listNatalProfiles(): Promise<NatalProfile[]> {
+  return apiFetch<NatalProfile[]>("/natal-profiles");
+}
+
+export async function upsertSelfNatalProfile(body: {
+  birth_name: string;
+  birth_date: string;
+  birth_time: string;
+  birth_place: string;
+}): Promise<NatalProfile> {
+  return apiFetch<NatalProfile>("/natal-profiles/self", {
+    method: "PUT",
+    body: JSON.stringify(body),
+  });
+}
+
+export async function createNatalProfile(body: {
+  birth_name: string;
+  birth_date: string;
+  birth_time: string;
+  birth_place: string;
+}): Promise<NatalProfile> {
+  return apiFetch<NatalProfile>("/natal-profiles", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+export async function updateNatalProfile(
+  id: string,
+  body: {
+    birth_name?: string;
+    birth_date?: string;
+    birth_time?: string;
+    birth_place?: string;
+  },
+): Promise<NatalProfile> {
+  return apiFetch<NatalProfile>(`/natal-profiles/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(body),
+  });
+}
+
+export async function deleteNatalProfile(id: string): Promise<void> {
+  await apiFetch<void>(`/natal-profiles/${id}`, { method: "DELETE" });
+}
+
 export async function createBooking(body: {
   service_id: string;
   start_at: string;
   mode: string;
   client_timezone: string;
-  birth_name: string;
-  birth_date: string;
-  birth_time: string;
-  birth_place: string;
+  natal_profile_id: string;
   question?: string | null;
   consent_given: boolean;
 }): Promise<Booking> {
