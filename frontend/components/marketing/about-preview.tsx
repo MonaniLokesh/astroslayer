@@ -6,8 +6,8 @@ import { SpotlightCard } from "@/components/motion/spotlight-card";
 import { SectionHeading } from "./section-heading";
 
 const FACTS = [
-  { icon: GraduationCap, title: "Experience", body: "12+ years · 2,000+ sessions" },
-  { icon: Orbit, title: "Focus", body: "Natal, career, compatibility" },
+  { icon: GraduationCap, title: "Experience", body: "4+ years · 3,000+ kundalis" },
+  { icon: Orbit, title: "Focus", body: "Karmic spirituality · deep chart insights · practical remedies" },
   { icon: Globe, title: "Languages", body: "English · Hindi" },
 ];
 
@@ -18,8 +18,8 @@ export function AboutPreview() {
         <div className="grid items-end gap-10 lg:grid-cols-[1.2fr_1fr] lg:gap-16">
           <SectionHeading
             eyebrow="About"
-            title="A quiet room for serious questions"
-            description="AstroSlayer is a single-practitioner practice — natal charts, career timing, and relationships, read with calm clarity. No marketplace noise, no fear-selling."
+            title="Deep kundali insight, clear remedies"
+            description="AstroSlayer is a single-practitioner practice with 4+ years of experience and 3,000+ kundalis read. The focus is karmic spirituality — deep chart insight, then practical remedies you can actually follow."
           />
           <Reveal delay={0.1} className="flex flex-wrap gap-3 lg:justify-end lg:pb-1">
             <Button asChild size="lg" className="group rounded-full px-7">

@@ -2,8 +2,8 @@ import { NumberTicker } from "@/components/motion/number-ticker";
 import { Reveal } from "@/components/motion/reveal";
 
 const STATS = [
-  { value: 12, suffix: "+", label: "Years of practice" },
-  { value: 2000, suffix: "+", label: "Sessions held" },
+  { value: 4, suffix: "+", label: "Years of practice" },
+  { value: 3000, suffix: "+", label: "Kundalis read" },
   { value: 3, suffix: "", label: "Ways to meet" },
   { value: 2, suffix: "", label: "Languages · EN / HI" },
 ];

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight, Clock, Sparkles } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Clock, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Stagger, StaggerItem } from "@/components/motion/reveal";
@@ -8,6 +8,12 @@ import { formatInr } from "@/lib/format";
 import { MODE_LABEL, SERVICE_ICON } from "@/lib/service-meta";
 import type { Service } from "@/lib/types";
 import { SectionHeading } from "./section-heading";
+
+const HOMEPAGE_SERVICE_SLUGS = [
+  "karmic-birth-chart",
+  "spiritual-guidance",
+  "mantra-healing",
+] as const;
 
 export function ServiceGrid({ services }: { services: Service[] }) {
   return (
@@ -54,21 +60,29 @@ export function ServiceGrid({ services }: { services: Service[] }) {
 }
 
 export function ServicesPreview({ services }: { services: Service[] }) {
+  const bySlug = new Map(services.map((s) => [s.slug, s]));
+  const preview = HOMEPAGE_SERVICE_SLUGS.map((slug) => bySlug.get(slug)).filter(
+    (s): s is Service => Boolean(s),
+  );
+
   return (
     <section className="px-5 py-24 md:px-8 md:py-32">
       <div className="mx-auto max-w-content">
-        <div className="flex flex-wrap items-end justify-between gap-6">
-          <SectionHeading
-            eyebrow="Services"
-            title="Readings shaped around your question"
-            description="Every session includes birth-detail intake and a clear summary of next steps."
-          />
-          <Button asChild variant="link" className="px-0 text-muted-foreground hover:text-foreground">
-            <Link href="/services">All services →</Link>
-          </Button>
-        </div>
+        <SectionHeading
+          eyebrow="Services"
+          title="Readings shaped around your question"
+          description="Every session includes birth-detail intake and a clear summary of next steps."
+        />
         <div className="mt-12">
-          <ServiceGrid services={services} />
+          <ServiceGrid services={preview} />
+        </div>
+        <div className="mt-10 flex justify-center">
+          <Button asChild size="lg" variant="secondary" className="group rounded-full px-7">
+            <Link href="/services">
+              View all services
+              <ArrowRight className="transition-transform group-hover:translate-x-1" />
+            </Link>
+          </Button>
         </div>
       </div>
     </section>
