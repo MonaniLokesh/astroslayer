@@ -16,8 +16,8 @@ export const metadata: Metadata = {
 };
 
 const facts = [
-  { icon: GraduationCap, title: "Experience", body: "12+ years consulting · 2,000+ sessions" },
-  { icon: Orbit, title: "Specialisations", body: "Natal charts, career timing, marriage & compatibility, remedies" },
+  { icon: GraduationCap, title: "Experience", body: "4+ years · 3,000+ kundalis" },
+  { icon: Orbit, title: "Specialisations", body: "Karmic spirituality · deep chart insights · practical remedies" },
   { icon: Globe, title: "Languages", body: "English · Hindi" },
 ];
 
@@ -26,7 +26,7 @@ export default function AboutPage() {
     <>
       <PageHeader
         eyebrow="About"
-        title="Calm guidance, grounded in the chart"
+        title="Karmic clarity, grounded remedies"
         description="A single-practitioner practice — not a marketplace."
       />
       <section className="mx-auto max-w-content px-5 py-20 md:px-8 md:py-28">
@@ -43,12 +43,13 @@ export default function AboutPage() {
           </Reveal>
           <Reveal delay={0.1} className="space-y-6 text-lg leading-relaxed text-muted-foreground">
             <p>
-              AstroSlayer is built as a quiet room for serious questions — career timing,
-              relationships, and the patterns you keep meeting in your chart.
+              AstroSlayer brings 4+ years of consulting and more than 3,000 kundalis studied with
+              care — reading the chart for karmic patterns, spiritual lessons, and the themes that
+              keep returning.
             </p>
             <p>
-              Readings stay practical: what the chart shows, what it does not guarantee, and what
-              you can do next. No neon fear, no endless upsells.
+              Every session aims for deep insight first, then clear next steps: practical remedies
+              chosen for your chart, without fear-selling or endless upsells.
             </p>
             <Button asChild size="lg" className="group rounded-full">
               <Link href="/book/birth-chart">

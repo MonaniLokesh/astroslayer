@@ -59,11 +59,12 @@ async def create_order_for_booking(
     if not service:
         raise ValueError("service_not_found")
 
-    amount = service.price_inr
+    # Catalog stores whole rupees; Razorpay expects paise.
+    amount_paise = service.price_inr * 100
     order = await _razorpay_post(
         "/orders",
         {
-            "amount": amount,
+            "amount": amount_paise,
             "currency": "INR",
             "receipt": str(booking.id)[:40],
             "notes": {"booking_id": str(booking.id), "user_id": str(user.id)},
@@ -73,7 +74,7 @@ async def create_order_for_booking(
         user_id=user.id,
         purpose="booking",
         booking_id=booking.id,
-        amount=amount,
+        amount=amount_paise,
         currency="INR",
         status=PaymentStatus.created,
         razorpay_order_id=order["id"],

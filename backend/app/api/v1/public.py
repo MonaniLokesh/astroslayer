@@ -3,7 +3,7 @@ from sqlalchemy import select
 
 from app.core.db import SessionLocal
 from app.data.seed import PACKAGES, PUBLIC_SETTINGS, SERVICES, TESTIMONIALS
-from app.models.catalog import Package, Service, SettingsRow, Testimonial
+from app.models.catalog import Service, SettingsRow, Testimonial
 from app.schemas.public import (
     PackagesResponse,
     PublicSettings,
@@ -49,35 +49,7 @@ async def list_services() -> ServicesResponse:
 
 @router.get("/packages", response_model=PackagesResponse)
 async def list_packages() -> PackagesResponse:
-    if SessionLocal is not None:
-        try:
-            async with SessionLocal() as db:
-                rows = (
-                    await db.execute(
-                        select(Package, Service.slug)
-                        .outerjoin(Service, Package.service_id == Service.id)
-                        .where(Package.is_active.is_(True))
-                        .order_by(Package.sort_order)
-                    )
-                ).all()
-                if rows:
-                    return PackagesResponse(
-                        packages=[
-                            {
-                                "id": str(pkg.id),
-                                "name": pkg.name,
-                                "description": pkg.description or "",
-                                "service_slug": slug or "",
-                                "session_count": pkg.session_count,
-                                "validity_days": pkg.validity_days,
-                                "price_inr": pkg.price_inr,
-                                "sort_order": pkg.sort_order,
-                            }
-                            for pkg, slug in rows
-                        ]
-                    )
-        except Exception:
-            pass
+    # Packages removed from product surface; keep endpoint for old clients.
     return PackagesResponse(packages=PACKAGES)
 
 

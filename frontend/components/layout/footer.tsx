@@ -6,7 +6,6 @@ import type { PublicSettings } from "@/lib/types";
 
 const explore = [
   { href: "/services", label: "Services" },
-  { href: "/packages", label: "Packages" },
   { href: "/about", label: "About" },
   { href: "/faq", label: "FAQ" },
   { href: "/contact", label: "Contact" },
