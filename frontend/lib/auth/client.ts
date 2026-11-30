@@ -47,20 +47,6 @@ export async function authFetch<T>(
   return res.json() as Promise<T>;
 }
 
-export async function signup(email: string, password: string): Promise<{ message: string }> {
-  return authFetch("/auth/signup", {
-    method: "POST",
-    body: JSON.stringify({ email, password }),
-  });
-}
-
-export async function login(email: string, password: string): Promise<AuthUser> {
-  return authFetch("/auth/login", {
-    method: "POST",
-    body: JSON.stringify({ email, password }),
-  });
-}
-
 export async function logout(): Promise<void> {
   await authFetch("/auth/logout", { method: "POST" });
 }
@@ -72,34 +58,6 @@ export async function refreshSession(): Promise<boolean> {
   } catch {
     return false;
   }
-}
-
-export async function verifyEmail(token: string): Promise<{ message: string }> {
-  return authFetch("/auth/verify-email", {
-    method: "POST",
-    body: JSON.stringify({ token }),
-  });
-}
-
-export async function forgotPassword(email: string): Promise<{ message: string }> {
-  return authFetch("/auth/forgot-password", {
-    method: "POST",
-    body: JSON.stringify({ email }),
-  });
-}
-
-export async function resendVerification(email: string): Promise<{ message: string }> {
-  return authFetch("/auth/resend-verification", {
-    method: "POST",
-    body: JSON.stringify({ email }),
-  });
-}
-
-export async function resetPassword(token: string, password: string): Promise<{ message: string }> {
-  return authFetch("/auth/reset-password", {
-    method: "POST",
-    body: JSON.stringify({ token, password }),
-  });
 }
 
 /** Google OAuth starts on the API (cookie + redirect). */

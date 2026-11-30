@@ -8,7 +8,7 @@ import jwt
 
 from app.core.config import settings
 
-TokenPurpose = Literal["access", "refresh", "email_verify", "password_reset"]
+TokenPurpose = Literal["access", "refresh"]
 
 
 def _require_secret() -> str:
@@ -39,20 +39,6 @@ def create_refresh_token(*, user_id: uuid.UUID) -> str:
     return _encode(
         {"sub": str(user_id), "type": "refresh"},
         timedelta(days=settings.jwt_refresh_ttl_days),
-    )
-
-
-def create_email_verify_token(*, user_id: uuid.UUID, email: str) -> str:
-    return _encode(
-        {"sub": str(user_id), "email": email, "type": "email_verify"},
-        timedelta(hours=settings.jwt_email_ttl_hours),
-    )
-
-
-def create_password_reset_token(*, user_id: uuid.UUID, email: str) -> str:
-    return _encode(
-        {"sub": str(user_id), "email": email, "type": "password_reset"},
-        timedelta(hours=settings.jwt_reset_ttl_hours),
     )
 
 
