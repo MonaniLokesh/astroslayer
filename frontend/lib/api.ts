@@ -211,6 +211,10 @@ export async function createBooking(body: {
   return apiFetch<Booking>("/bookings", { method: "POST", body: JSON.stringify(body) });
 }
 
+export async function listMyBookings(): Promise<Booking[]> {
+  return apiFetch<Booking[]>("/bookings");
+}
+
 export async function getBooking(id: string): Promise<Booking> {
   return apiFetch<Booking>(`/bookings/${id}`);
 }

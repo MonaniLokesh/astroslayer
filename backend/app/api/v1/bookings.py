@@ -4,10 +4,12 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_db
 from app.core.security import get_current_user
+from app.models.booking import Booking
 from app.models.catalog import Service
 from app.models.profile import Profile
 from app.schemas.booking import BookingCreate, BookingOut
@@ -64,6 +66,22 @@ async def create_booking(
 
     service = await db.get(Service, booking.service_id)
     return _to_out(booking, service)
+
+
+@router.get("", response_model=list[BookingOut])
+async def list_my_bookings(
+    user: Annotated[Profile, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> list[BookingOut]:
+    rows = (
+        await db.execute(
+            select(Booking, Service)
+            .outerjoin(Service, Booking.service_id == Service.id)
+            .where(Booking.user_id == user.id)
+            .order_by(Booking.start_at.desc())
+        )
+    ).all()
+    return [_to_out(booking, service) for booking, service in rows]
 
 
 @router.get("/{booking_id}", response_model=BookingOut)
