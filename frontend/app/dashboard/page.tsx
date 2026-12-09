@@ -3,13 +3,22 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { formatInTimeZone } from "date-fns-tz";
+import { parseISO } from "date-fns";
 import { AccountPanel } from "@/components/dashboard/account-panel";
 import { EmptyPanel } from "@/components/dashboard/empty-panel";
 import { AmbientSky } from "@/components/motion/ambient-sky";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion/reveal";
 import { Button } from "@/components/ui/button";
 import { logout } from "@/lib/auth/client";
-import { getMe, listNatalProfiles, type NatalProfile, type Profile } from "@/lib/api";
+import {
+  getMe,
+  listMyBookings,
+  listNatalProfiles,
+  type Booking,
+  type NatalProfile,
+  type Profile,
+} from "@/lib/api";
 
 function firstName(fullName: string | null): string | null {
   const token = fullName?.trim().split(/\s+/).filter(Boolean)[0];
@@ -21,12 +30,13 @@ export default function DashboardPage() {
   const router = useRouter();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [selfNatal, setSelfNatal] = useState<NatalProfile | null>(null);
+  const [bookings, setBookings] = useState<Booking[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    Promise.all([getMe(), listNatalProfiles()])
-      .then(([p, natal]) => {
+    Promise.all([getMe(), listNatalProfiles(), listMyBookings()])
+      .then(([p, natal, userBookings]) => {
         const self = natal.find((n) => n.is_self) ?? null;
         if (!p.full_name || !p.phone || !self) {
           router.replace("/complete-profile");
@@ -34,6 +44,7 @@ export default function DashboardPage() {
         }
         setProfile(p);
         setSelfNatal(self);
+        setBookings(userBookings);
         setLoading(false);
       })
       .catch((err: Error) => {
@@ -109,15 +120,75 @@ export default function DashboardPage() {
 
         <Stagger>
           <StaggerItem>
-            <EmptyPanel
-              title="Upcoming sessions"
-              body="Confirmed bookings will show here with time, mode, and join details."
-              action={
-                <Button asChild size="sm" className="rounded-full">
-                  <Link href="/services">Book a session</Link>
-                </Button>
-              }
-            />
+            {bookings.length > 0 ? (
+              <div className="rounded-2xl border border-border bg-card p-6 md:p-8">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="text-xs uppercase tracking-[0.2em] text-primary">
+                      Your bookings
+                    </p>
+                    <h2 className="mt-1 font-display text-2xl text-foreground">
+                      Upcoming sessions
+                    </h2>
+                  </div>
+                  <Button asChild size="sm" variant="outline" className="rounded-full">
+                    <Link href="/services">Book another</Link>
+                  </Button>
+                </div>
+
+                <ul className="mt-6 divide-y divide-border">
+                  {bookings.map((b) => {
+                    const displayTz = b.client_timezone || profile.timezone || "Asia/Kolkata";
+                    const when = formatInTimeZone(
+                      parseISO(b.start_at),
+                      displayTz,
+                      "EEE, d MMM yyyy · h:mm a zzz",
+                    );
+                    return (
+                      <li
+                        key={b.id}
+                        className="flex flex-wrap items-start justify-between gap-4 py-4 first:pt-0 last:pb-0"
+                      >
+                        <div className="space-y-1">
+                          <p className="font-display text-lg text-foreground">
+                            {b.service_name ?? "Consultation"}
+                          </p>
+                          <p className="text-sm text-muted-foreground">{when}</p>
+                          <p className="text-xs text-muted-foreground">
+                            For {b.birth_name} · {b.mode.replaceAll("_", " ")}
+                          </p>
+                          {b.meeting_link ? (
+                            <p className="pt-1 text-xs">
+                              <a
+                                href={b.meeting_link}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-primary underline underline-offset-4"
+                              >
+                                Join meeting
+                              </a>
+                            </p>
+                          ) : null}
+                        </div>
+                        <span className="rounded-full border border-border px-3 py-1 text-xs capitalize text-muted-foreground">
+                          {b.status.replaceAll("_", " ")}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ) : (
+              <EmptyPanel
+                title="Upcoming sessions"
+                body="Confirmed bookings will show here with time, mode, and join details."
+                action={
+                  <Button asChild size="sm" className="rounded-full">
+                    <Link href="/services">Book a session</Link>
+                  </Button>
+                }
+              />
+            )}
           </StaggerItem>
         </Stagger>
 

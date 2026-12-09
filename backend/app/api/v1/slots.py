@@ -11,7 +11,7 @@ from app.data.seed import SERVICES
 from app.models.catalog import Service
 from app.schemas.booking import SlotsResponse
 from app.services import google_calendar
-from app.services.booking_service import get_slots_for_service
+from app.services.booking_service import get_slots_for_service, resolve_service
 from app.services.slots import AvailabilityWindow, SlotSettings, generate_slots
 
 router = APIRouter(tags=["slots"])
@@ -37,14 +37,8 @@ async def list_slots(
     if SessionLocal is not None:
         try:
             async with SessionLocal() as db:
-                try:
-                    svc_uuid = UUID(service_id)
-                    svc = await db.get(Service, svc_uuid)
-                except ValueError:
-                    svc = (
-                        await db.execute(select(Service).where(Service.slug == service_id))
-                    ).scalar_one_or_none()
-                if not svc or not svc.is_active:
+                svc = await resolve_service(db, service_id)
+                if not svc:
                     raise HTTPException(status_code=404, detail="Service not found")
 
                 settings, slots = await get_slots_for_service(db, svc, from_date, to_date)
