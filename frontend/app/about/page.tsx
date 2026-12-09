@@ -16,8 +16,8 @@ export const metadata: Metadata = {
 };
 
 const facts = [
-  { icon: GraduationCap, title: "Experience", body: "12+ years consulting · 2,000+ sessions" },
-  { icon: Orbit, title: "Specialisations", body: "Natal charts, career timing, marriage & compatibility, remedies" },
+  { icon: GraduationCap, title: "Experience", body: "4+ years · 3,000+ kundalis" },
+  { icon: Orbit, title: "Specialisations", body: "Karmic spirituality · deep chart insights · practical remedies" },
   { icon: Globe, title: "Languages", body: "English · Hindi" },
 ];
 
@@ -26,14 +26,14 @@ export default function AboutPage() {
     <>
       <PageHeader
         eyebrow="About"
-        title="Calm guidance, grounded in the chart"
+        title="Karmic clarity, grounded remedies"
         description="A single-practitioner practice — not a marketplace."
       />
       <section className="mx-auto max-w-content px-5 py-20 md:px-8 md:py-28">
         <div className="grid items-center gap-14 md:grid-cols-[1fr_1.1fr]">
           <Reveal>
-            <div className="relative aspect-[4/5] overflow-hidden rounded-3xl border bg-[radial-gradient(ellipse_70%_60%_at_40%_30%,rgba(201,160,102,0.2),transparent_60%),linear-gradient(160deg,#0c1118,#151c26_55%,#1a2433)]">
-              <div className="absolute inset-0 flex items-center justify-center p-10 text-primary/40">
+            <div className="relative aspect-[4/5] overflow-hidden rounded-3xl border bg-[radial-gradient(ellipse_70%_60%_at_40%_30%,rgba(201,160,102,0.28),transparent_60%),linear-gradient(160deg,#f5f1ea,#ebe6dc_55%,#e3ddd2)]">
+              <div className="absolute inset-0 flex items-center justify-center p-10 text-primary/50">
                 <ChartWheel className="h-full w-full" />
               </div>
               <Badge variant="secondary" className="absolute bottom-5 left-5 backdrop-blur">
@@ -43,15 +43,16 @@ export default function AboutPage() {
           </Reveal>
           <Reveal delay={0.1} className="space-y-6 text-lg leading-relaxed text-muted-foreground">
             <p>
-              AstroSlayer is built as a quiet room for serious questions — career timing,
-              relationships, and the patterns you keep meeting in your chart.
+              AstroSlayer brings 4+ years of consulting and more than 3,000 kundalis studied with
+              care — reading the chart for karmic patterns, spiritual lessons, and the themes that
+              keep returning.
             </p>
             <p>
-              Readings stay practical: what the chart shows, what it does not guarantee, and what
-              you can do next. No neon fear, no endless upsells.
+              Every session aims for deep insight first, then clear next steps: practical remedies
+              chosen for your chart, without fear-selling or endless upsells.
             </p>
             <Button asChild size="lg" className="group rounded-full">
-              <Link href="/#match">
+              <Link href="/book/birth-chart">
                 Book a consultation <ArrowRight className="transition-transform group-hover:translate-x-1" />
               </Link>
             </Button>

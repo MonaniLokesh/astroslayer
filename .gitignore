@@ -18,6 +18,7 @@ frontend/.env*.local
 *.swp
 .idea/
 .vscode/
+.superpowers/
 
 # Env
 .env

@@ -7,34 +7,32 @@ Docs: `PRD.md`, `TRD.md`, `UI_UX.md`.
 
 ## Run locally
 
-### 1. Supabase (required for login)
+### 1. Database (Supabase Postgres only)
 
-1. Create a project at [supabase.com](https://supabase.com).
-2. **Authentication → URL configuration:**  
-   - Site URL: `http://localhost:3000`  
-   - Redirect URLs: `http://localhost:3000/auth/callback` **and** `http://127.0.0.1:3000/auth/callback`  
-   Pick one host in the browser and stick to it when requesting + opening the magic link (PKCE cookies are host-specific).
-3. **Email provider:** Authentication → Providers → **Email** → enabled (magic link / OTP).
-4. **Google provider (required for “Continue with Google”):**  
-   Without this step you get `Unsupported provider: provider is not enabled`.
+Auth is **app-owned** (FastAPI). Supabase is used as **Postgres**, not Supabase Auth.
+
+1. Create a project at [supabase.com](https://supabase.com) (or use any Postgres).
+2. Copy the Postgres connection string (Settings → Database). Prefer direct `5432` or session pooler; if using transaction pooler `:6543`, the backend already disables asyncpg statement cache.
+
+### 2. Auth setup (Google + email/password + Resend)
+
+1. Generate a long random `JWT_SECRET` for the backend.
+2. **Resend** (verification + password reset for email/password signup):
+   - Create an API key at [resend.com/api-keys](https://resend.com/api-keys) → `RESEND_API_KEY`
+   - Set `EMAIL_FROM`:
+     - **Quick test:** `onboarding@resend.dev` (Resend only delivers to the email on your Resend account)
+     - **Anyone’s inbox:** add + verify a domain in Resend → Domains, then use e.g. `noreply@yourdomain.com`
+   - Google login does **not** need Resend.
+3. **Google OAuth** (for “Continue with Google”):
    - [Google Cloud Console](https://console.cloud.google.com/) → APIs & Services → Credentials → Create **OAuth client ID** (Web application).
    - Authorized JavaScript origins: `http://localhost:3000`, `http://127.0.0.1:3000` (+ production origin).
-   - Authorized redirect URIs: `https://<PROJECT_REF>.supabase.co/auth/v1/callback`  
-     (copy the exact URI from Supabase → Authentication → Providers → Google).
-   - Supabase → **Authentication → Providers → Google** → Enable → paste Client ID + Client Secret → Save.
-5. Copy Project URL and anon key (Settings → API). Newer projects sign user
-   tokens with ES256 — the backend verifies them via JWKS using `SUPABASE_URL`
-   alone. Only legacy HS256 projects still need `SUPABASE_JWT_SECRET`.
-6. Copy the Postgres connection string (Settings → Database). Prefer direct `5432` or session pooler; if using transaction pooler `:6543`, the backend already disables asyncpg statement cache.
-7. **Custom SMTP (required before go-live / reliable magic-link testing):** Supabase’s built-in mailer is **dev-only** (~2 emails/hour, **team member emails only**). Temp-mail / random addresses will fail or never arrive. Without custom SMTP you will see `email rate limit exceeded` after a couple of attempts.
-   - Create a [Resend](https://resend.com) account, verify your domain, create an API key.
-   - Supabase → **Authentication → Emails → SMTP Settings** → Enable Custom SMTP:
-     - Host `smtp.resend.com`, Port `465`, User `resend`, Password = Resend API key
-     - Sender email = a verified address (e.g. `noreply@yourdomain.com`)
-   - Then **Authentication → Rate Limits** → raise emails/hour (starts at 30 after custom SMTP).
-   - Until SMTP is set: enable Google (step 4) and use **Continue with Google** for login testing.
+   - Authorized redirect URIs (must match `API_PUBLIC_ORIGIN`):
+     - `http://localhost:3000/api/v1/auth/google/callback`
+     - `http://127.0.0.1:3000/api/v1/auth/google/callback` (if you use that host)
+   - Paste Client ID / Secret into backend `.env` as `GOOGLE_OAUTH_CLIENT_ID` / `GOOGLE_OAUTH_CLIENT_SECRET`.
+   - Keep `API_PUBLIC_ORIGIN` as the Next.js origin so OAuth cookies are set on the site host (Next rewrites `/api/v1` to FastAPI).
 
-### 2. Backend (port 8000)
+### 3. Backend (port 8000)
 
 ```bash
 cd backend
@@ -42,8 +40,8 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
-# fill DATABASE_URL, SUPABASE_URL, FRONTEND_ORIGIN
-# (SUPABASE_JWT_SECRET only if your project still uses legacy HS256)
+# fill DATABASE_URL, JWT_SECRET, FRONTEND_ORIGIN, API_PUBLIC_ORIGIN
+# fill GOOGLE_OAUTH_* and RESEND_API_KEY + EMAIL_FROM for Google + email auth
 # fill RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET (test mode), optional WEBHOOK_SECRET
 # fill Google Calendar vars (see "Google Calendar setup" below)
 
@@ -52,10 +50,9 @@ python -m app.scripts.seed_catalog
 uvicorn app.main:app --reload --port 8000
 ```
 
-- Health: http://localhost:8000/health (`google_calendar: true` when env is set)  
-- Book UI: http://localhost:3000/book/birth-chart  
+- Health: http://localhost:8000/health (`auth: true` when `JWT_SECRET` is set; `google_calendar: true` when calendar env is set)
+- Book UI: http://localhost:3000/book/birth-chart
 - Slots: `GET /api/v1/slots?service_id=birth-chart&from=YYYY-MM-DD&to=YYYY-MM-DD` — busy times include Google Calendar FreeBusy
-
 ### Google Calendar setup
 
 Slots still use DB open hours (`availability_rules`). **Busy times** come from your bookings **plus** Google Calendar FreeBusy. On payment confirm, the backend creates a Calendar event (and tries a Meet link when mode is `google_meet`).
@@ -94,26 +91,35 @@ Slots still use DB open hours (`availability_rules`). **Busy times** come from y
 update profiles set role = 'admin' where email = 'you@example.com';
 ```
 
-### 3. Frontend (port 3000)
+### 4. Frontend (port 3000)
 
 ```bash
 cd frontend
 cp .env.example .env.local
-# fill NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, NEXT_PUBLIC_API_URL
+# API_BACKEND_ORIGIN / API_BACKEND_URL for the Next rewrite (defaults work for local)
 npm install
 npm run dev
 ```
 
-Open http://localhost:3000 — Sign in (first visit creates your account) → complete profile → `/dashboard`.
+Open http://localhost:3000 — **Sign up** (email + password) → verify email → **Sign in**, or **Continue with Google** → complete profile → `/dashboard`.
 
 Public pages still work with seed data if the API/DB is down.
+
+### Auth smoke checklist
+
+- [ ] Signup → verification email (or API log in dev) → `/verify-email?token=…` → login works
+- [ ] Unverified email cannot login
+- [ ] Forgot / reset password end-to-end
+- [ ] Google signup/login creates `users` + `profiles` and reaches `/dashboard`
+- [ ] Logout clears session; `/dashboard` redirects to `/login`
+- [ ] `/health` shows `"auth": true`
 
 ## Phase 1 roadmap
 
 | Milestone | Status |
 |---|---|
 | M0 + marketing UI | Done |
-| M1 Auth + DB | Done (fill Supabase secrets in `.env`) |
+| M1 Auth + DB | Done (FastAPI auth + `users` table; fill `JWT_SECRET` / Resend / Google OAuth) |
 | M3/M4 Slots + booking + Razorpay | Done (add Razorpay test keys) |
 | M5 Client + admin dashboards | Next |
 
@@ -121,6 +127,6 @@ Public pages still work with seed data if the API/DB is down.
 
 | App | Stack |
 |---|---|
-| `frontend/` | Next.js 15, TypeScript, Tailwind, Supabase Auth |
-| `backend/` | Python, FastAPI, SQLAlchemy async, Alembic, PyJWT |
-| Platform | Supabase (Auth + Postgres), Razorpay (M4) |
+| `frontend/` | Next.js 15, TypeScript, Tailwind, cookie session via FastAPI |
+| `backend/` | Python, FastAPI, SQLAlchemy async, Alembic, PyJWT, Resend, Google OAuth |
+| Platform | Supabase Postgres (DB only), Razorpay (M4) |

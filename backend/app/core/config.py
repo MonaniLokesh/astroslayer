@@ -6,10 +6,33 @@ class Settings(BaseSettings):
 
     app_env: str = "development"
     frontend_origin: str = "http://localhost:3000"
+    # Public origin the browser uses for /api/v1 (usually the Next app, which rewrites to FastAPI).
+    # Used for Google OAuth redirect_uri and cookie-scoped auth callbacks.
+    api_public_origin: str = "http://localhost:3000"
 
     database_url: str = ""
-    supabase_url: str = ""
-    supabase_jwt_secret: str = ""
+
+    jwt_secret: str = ""
+    jwt_access_ttl_minutes: int = 15
+    jwt_refresh_ttl_days: int = 14
+    jwt_email_ttl_hours: int = 24
+    jwt_reset_ttl_hours: int = 1
+
+    google_oauth_client_id: str = ""
+    google_oauth_client_secret: str = ""
+
+    # Prefer Resend HTTP API when sending transactional email.
+    resend_api_key: str = ""
+    # From address used by Resend and/or SMTP (must be allowed in Resend).
+    email_from: str = ""
+
+    # Optional generic SMTP fallback (unused when RESEND_API_KEY is set).
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_from: str = ""
+    smtp_use_tls: bool = True
 
     razorpay_key_id: str = ""
     razorpay_key_secret: str = ""
@@ -28,8 +51,27 @@ class Settings(BaseSettings):
 
     @property
     def auth_configured(self) -> bool:
-        # JWKS (asymmetric) needs SUPABASE_URL; legacy HS256 needs JWT secret.
-        return bool(self.supabase_url or self.supabase_jwt_secret)
+        return bool(self.jwt_secret)
+
+    @property
+    def google_oauth_configured(self) -> bool:
+        return bool(self.google_oauth_client_id and self.google_oauth_client_secret)
+
+    @property
+    def mail_from(self) -> str:
+        return self.email_from or self.smtp_from
+
+    @property
+    def resend_configured(self) -> bool:
+        return bool(self.resend_api_key and self.mail_from)
+
+    @property
+    def smtp_configured(self) -> bool:
+        return bool(self.smtp_host and self.mail_from)
+
+    @property
+    def mail_configured(self) -> bool:
+        return self.resend_configured or self.smtp_configured
 
     @property
     def razorpay_configured(self) -> bool:
@@ -41,6 +83,10 @@ class Settings(BaseSettings):
             self.google_calendar_id
             and (self.google_service_account_file or self.google_service_account_json)
         )
+
+    @property
+    def cookie_secure(self) -> bool:
+        return self.app_env != "development"
 
 
 settings = Settings()

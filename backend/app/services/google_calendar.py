@@ -114,19 +114,25 @@ def _create_event_sync(
     create_meet: bool,
 ) -> tuple[str, str | None]:
     service = _build_service()
+    # Service accounts can only invite attendees when Domain-Wide Delegation is configured.
+    can_invite = bool(attendee_email and settings.google_calendar_impersonate_email)
+    full_description = description
+    if attendee_email and not can_invite:
+        full_description = f"{description}\nClient Email: {attendee_email}"
+
     body: dict[str, Any] = {
         "summary": summary,
-        "description": description,
+        "description": full_description,
         "start": {"dateTime": _rfc3339(start_at), "timeZone": timezone_name},
         "end": {"dateTime": _rfc3339(end_at), "timeZone": timezone_name},
     }
-    if attendee_email:
+    if can_invite:
         body["attendees"] = [{"email": attendee_email}]
 
     kwargs: dict[str, Any] = {
         "calendarId": settings.google_calendar_id,
         "body": body,
-        "sendUpdates": "all" if attendee_email else "none",
+        "sendUpdates": "all" if can_invite else "none",
     }
 
     if create_meet:

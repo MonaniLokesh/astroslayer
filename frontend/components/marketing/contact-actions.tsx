@@ -5,21 +5,18 @@ import { Button } from "@/components/ui/button";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion/reveal";
 import { SpotlightCard } from "@/components/motion/spotlight-card";
 import { formatInr, whatsappHref } from "@/lib/format";
-import type { Package, PublicSettings, Service } from "@/lib/types";
+import type { PublicSettings, Service } from "@/lib/types";
 
 export function ContactActions({
   settings,
   service,
-  pkg,
 }: {
   settings: PublicSettings;
   service?: Service | null;
-  pkg?: Package | null;
 }) {
   const message = [
     "Hi — I'd like to book a consultation.",
     service ? `Service: ${service.name}.` : null,
-    pkg ? `Package: ${pkg.name}.` : null,
   ]
     .filter(Boolean)
     .join(" ");
@@ -30,7 +27,6 @@ export function ContactActions({
     "",
     "I'd like to book a consultation.",
     service ? `Preferred service: ${service.name}` : null,
-    pkg ? `Preferred package: ${pkg.name}` : null,
     "Preferred dates:",
     "Timezone:",
     "",
@@ -48,26 +44,22 @@ export function ContactActions({
               <Badge variant="outline" className="gap-1 border-primary/30 text-primary">
                 <Check className="size-3" /> Your selection
               </Badge>
-              <p className="mt-3 font-display text-3xl">{pkg ? pkg.name : service.name}</p>
+              <p className="mt-3 font-display text-3xl">{service.name}</p>
               <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
                 <Clock className="size-3.5" />
-                {pkg ? `${pkg.session_count} sessions · based on ${service.name}` : `${service.duration_min} minutes`}
+                {service.duration_min} minutes
               </p>
             </div>
             <div className="text-right">
-              <p className="font-display text-4xl text-primary">
-                {formatInr(pkg ? pkg.price_inr : service.price_inr)}
-              </p>
-              <Link href="/#match" className="text-xs text-muted-foreground underline-offset-4 hover:underline">
+              <p className="font-display text-4xl text-primary">{formatInr(service.price_inr)}</p>
+              <Link href="/services" className="text-xs text-muted-foreground underline-offset-4 hover:underline">
                 Change selection
               </Link>
-              {!pkg ? (
-                <div className="mt-3">
-                  <Button asChild size="sm" className="rounded-full">
-                    <Link href={`/book/${service.slug}`}>Book on calendar</Link>
-                  </Button>
-                </div>
-              ) : null}
+              <div className="mt-3">
+                <Button asChild size="sm" className="rounded-full">
+                  <Link href={`/book/${service.slug}`}>Book on calendar</Link>
+                </Button>
+              </div>
             </div>
           </div>
         </Reveal>
@@ -118,7 +110,7 @@ export function ContactActions({
         <p>Working hours follow {settings.timezone}. Secure online payment comes with the full booking flow.</p>
         {!service ? (
           <Button asChild variant="secondary" className="rounded-full">
-            <Link href="/#match">Not sure which session? Try Match Finder</Link>
+            <Link href="/services">Browse services</Link>
           </Button>
         ) : null}
       </Reveal>

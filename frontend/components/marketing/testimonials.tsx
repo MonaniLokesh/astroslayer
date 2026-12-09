@@ -5,7 +5,7 @@ import { SectionHeading } from "./section-heading";
 
 function TestimonialCard({ item }: { item: Testimonial }) {
   return (
-    <figure className="flex w-[320px] shrink-0 flex-col rounded-2xl border bg-card/60 p-6 backdrop-blur transition-colors hover:border-primary/40 md:w-[380px]">
+    <figure className="glow-hover flex w-[320px] shrink-0 flex-col rounded-2xl border bg-card/60 p-6 backdrop-blur md:w-[380px]">
       <div className="flex items-center justify-between">
         <div className="flex gap-0.5 text-primary">
           {Array.from({ length: item.rating }).map((_, i) => (

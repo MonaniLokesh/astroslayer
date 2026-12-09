@@ -38,7 +38,7 @@
 |---|---|
 | Framework | **Next.js 15 (App Router) + TypeScript** |
 | Styling | **Tailwind CSS + shadcn/ui** |
-| Auth (login UI only) | **Supabase Auth** via `@supabase/ssr` + `@supabase/supabase-js` (Google OAuth + email magic link) |
+| Auth (login UI only) | **Supabase Auth** via `@supabase/ssr` + `@supabase/supabase-js` (Google OAuth + email 6-digit OTP) |
 | Forms / validation | **react-hook-form** + **Zod** |
 | Dates | **date-fns** + **date-fns-tz** (display only) |
 | Calendar UI | **react-day-picker** (shadcn Calendar) |
@@ -98,7 +98,7 @@ astrology-site/
 │   │   ├── book/[serviceSlug]/page.tsx  # slot pick → details → pay
 │   │   ├── book/success/page.tsx
 │   │   ├── login/page.tsx
-│   │   ├── auth/callback/route.ts       # Supabase OAuth / magic-link callback
+│   │   ├── auth/callback/route.ts       # Supabase OAuth callback
 │   │   ├── dashboard/ (bookings, packages, payments, profile)
 │   │   └── admin/ (bookings, availability, services, packages, payments, testimonials, settings)
 │   ├── components/ (ui/ from shadcn, booking/, admin/, marketing/)
@@ -153,8 +153,8 @@ RAZORPAY_KEY_ID=
 RAZORPAY_KEY_SECRET=
 RAZORPAY_WEBHOOK_SECRET=
 RESEND_API_KEY=
-EMAIL_FROM="Name <bookings@yourdomain.com>"
-ADMIN_NOTIFY_EMAIL=
+EMAIL_FROM="AstroSlayer <astroslayer369@gmail.com>"
+ADMIN_NOTIFY_EMAIL=astroslayer369@gmail.com
 ```
 
 **`frontend/.env.local`**
@@ -468,7 +468,7 @@ Conventions: every request/response uses Pydantic schemas; errors are `{ "error"
 
 ## 9. Auth and route protection
 
-- The **frontend** signs users in with Supabase Auth (Google OAuth + email magic link) and holds the session.
+- The **frontend** signs users in with Supabase Auth (Google OAuth + email 6-digit OTP) and holds the session.
 - Every API call to the backend includes `Authorization: Bearer <supabase access token>`.
 - The **backend** dependency `get_current_user`:
   1. Reads the bearer token and verifies it with PyJWT (signature, expiry, audience `authenticated`). For projects using Supabase's asymmetric signing keys, verify against the project's JWKS endpoint; for legacy projects, use the JWT secret (`HS256`).
@@ -539,7 +539,7 @@ For local webhook testing, expose the backend with a tunnel (e.g. ngrok or Cloud
 
 **M0: Monorepo setup.** Create `frontend/` (Next.js + TypeScript + Tailwind + shadcn/ui, base layout, navbar, footer, theme per PRD Section 9) and `backend/` (FastAPI skeleton, `core/config.py`, `core/db.py`, `/health`, CORS, ruff, pytest, Dockerfile). Root `README.md`, `.gitignore`, `.env.example` files.
 
-**M1: Database and auth.** Alembic migration (Section 5), RLS statements, seed script (3 sample services, weekday availability, settings), SQLAlchemy models, `core/security.py` (JWT verify, `get_current_user`, `require_admin`), `GET/PATCH /me`. Frontend: Supabase login page (Google + magic link), auth callback, middleware, profile completion step, `lib/api.ts`.
+**M1: Database and auth.** Alembic migration (Section 5), RLS statements, seed script (3 sample services, weekday availability, settings), SQLAlchemy models, `core/security.py` (JWT verify, `get_current_user`, `require_admin`), `GET/PATCH /me`. Frontend: Supabase login page (Google + email OTP), auth callback, middleware, profile completion step, `lib/api.ts`.
 
 **M2: Public pages and catalog API.** `GET /services`, `/packages`, `/testimonials`, `/settings/public`. Frontend: Home, About, Services, Packages (display), FAQ, Contact, legal pages, SEO basics.
 

@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { Clock, X } from "lucide-react";
+import { Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type Props = {
   value?: string;
   onChange: (value: string) => void;
   onBlur?: () => void;
+  error?: boolean;
   className?: string;
 };
 
@@ -37,9 +38,9 @@ function formatLabel(value?: string): string {
 const HOURS = Array.from({ length: 12 }, (_, i) => i + 1);
 const MINUTES = Array.from({ length: 60 }, (_, i) => i);
 const selectClass =
-  "w-full rounded-lg border border-input bg-background px-2 py-2 text-sm text-foreground outline-none ring-ring focus:ring-1";
+  "mt-1 w-full min-w-0 appearance-none rounded-lg border border-input bg-background bg-[url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2212%22 height=%2212%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23666%22 stroke-width=%222%22%3E%3Cpath d=%22m6 9 6 6 6-6%22/%3E%3C/svg%3E')] bg-[length:0.75rem] bg-[right_0.6rem_center] bg-no-repeat py-2.5 pl-2 pr-7 text-center text-sm tabular-nums text-foreground outline-none ring-ring focus:ring-1";
 
-export function BirthTimePicker({ value, onChange, onBlur, className }: Props) {
+export function BirthTimePicker({ value, onChange, onBlur, error, className }: Props) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const draftRef = useRef<Draft>({ hour12: 12, minute: 0, period: "AM" });
@@ -90,39 +91,13 @@ export function BirthTimePicker({ value, onChange, onBlur, className }: Props) {
           setOpen(true);
         }}
         className={cn(
-          "flex w-full items-center justify-between rounded-xl border border-input bg-background px-3 py-2.5 text-left text-sm outline-none ring-ring focus:ring-1",
+          "flex w-full items-center justify-between rounded-xl border bg-background px-3 py-2.5 text-left text-sm outline-none ring-ring focus:ring-1",
+          error ? "border-destructive" : "border-input",
           value ? "text-foreground" : "text-muted-foreground",
         )}
       >
         <span>{formatLabel(value)}</span>
-        <span className="flex items-center gap-1">
-          {value ? (
-            <span
-              role="button"
-              tabIndex={0}
-              aria-label="Clear birth time"
-              className="rounded-md p-0.5 text-muted-foreground hover:text-foreground"
-              onClick={(e) => {
-                e.stopPropagation();
-                onChange("");
-                setOpen(false);
-                onBlur?.();
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  onChange("");
-                  setOpen(false);
-                  onBlur?.();
-                }
-              }}
-            >
-              <X className="size-3.5" />
-            </span>
-          ) : null}
-          <Clock className="size-4 shrink-0 text-primary" />
-        </span>
+        <Clock className="size-4 shrink-0 text-primary" />
       </button>
 
       {open ? (
@@ -130,28 +105,28 @@ export function BirthTimePicker({ value, onChange, onBlur, className }: Props) {
           id={listId}
           role="dialog"
           aria-label="Birth time"
-          className="absolute left-0 z-40 mt-2 w-[min(100%,18rem)] rounded-2xl border border-border bg-card p-3 shadow-xl sm:left-auto sm:right-0"
+          className="absolute left-0 z-40 mt-2 w-[min(100vw-2.5rem,20rem)] rounded-2xl border border-border bg-card p-4 shadow-xl sm:left-auto sm:right-0"
         >
           <p className="mb-3 text-xs uppercase tracking-[0.18em] text-muted-foreground">Birth time</p>
-          <div className="grid grid-cols-3 gap-2">
-            <label className="block text-[10px] uppercase tracking-wider text-muted-foreground">
+          <div className="grid grid-cols-3 gap-3">
+            <label className="block min-w-0 text-[10px] uppercase tracking-wider text-muted-foreground">
               Hour
               <select
-                className={cn(selectClass, "mt-1")}
+                className={selectClass}
                 value={draft.hour12}
                 onChange={(e) => setDraft((d) => ({ ...d, hour12: Number(e.target.value) }))}
               >
                 {HOURS.map((h) => (
                   <option key={h} value={h}>
-                    {h}
+                    {String(h).padStart(2, "0")}
                   </option>
                 ))}
               </select>
             </label>
-            <label className="block text-[10px] uppercase tracking-wider text-muted-foreground">
+            <label className="block min-w-0 text-[10px] uppercase tracking-wider text-muted-foreground">
               Min
               <select
-                className={cn(selectClass, "mt-1")}
+                className={selectClass}
                 value={draft.minute}
                 onChange={(e) => setDraft((d) => ({ ...d, minute: Number(e.target.value) }))}
               >
@@ -162,10 +137,10 @@ export function BirthTimePicker({ value, onChange, onBlur, className }: Props) {
                 ))}
               </select>
             </label>
-            <label className="block text-[10px] uppercase tracking-wider text-muted-foreground">
+            <label className="block min-w-0 text-[10px] uppercase tracking-wider text-muted-foreground">
               AM/PM
               <select
-                className={cn(selectClass, "mt-1")}
+                className={cn(selectClass, "tracking-wide")}
                 value={draft.period}
                 onChange={(e) =>
                   setDraft((d) => ({ ...d, period: e.target.value as "AM" | "PM" }))

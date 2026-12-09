@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
-from app.api.v1 import bookings, me, payments, public, slots, webhooks
+from app.api.v1 import auth, bookings, me, natal_profiles, payments, public, slots, webhooks
 from app.core.config import settings
 from app.core.db import SessionLocal
 from app.core.errors import unhandled_error_handler
@@ -28,13 +28,15 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=_cors_origins,
     allow_credentials=True,
-    allow_methods=["GET", "POST", "PATCH", "DELETE"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
     allow_headers=["Authorization", "Content-Type"],
 )
 
 app.add_exception_handler(Exception, unhandled_error_handler)
 app.include_router(public.router, prefix="/api/v1")
+app.include_router(auth.router, prefix="/api/v1")
 app.include_router(me.router, prefix="/api/v1")
+app.include_router(natal_profiles.router, prefix="/api/v1")
 app.include_router(slots.router, prefix="/api/v1")
 app.include_router(bookings.router, prefix="/api/v1")
 app.include_router(payments.router, prefix="/api/v1")
@@ -58,6 +60,8 @@ async def health() -> Dict[str, object]:
         "database": db_ok,
         "database_error": db_error,
         "auth": settings.auth_configured,
+        "mail": settings.mail_configured,
+        "resend": settings.resend_configured,
         "razorpay": settings.razorpay_configured,
         "google_calendar": settings.google_calendar_configured,
     }

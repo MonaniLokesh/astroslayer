@@ -22,10 +22,7 @@ class BookingCreate(StrictModel):
     start_at: datetime
     mode: str = Field(default="google_meet")
     client_timezone: str = Field(default="Asia/Kolkata", min_length=1, max_length=64)
-    birth_name: str = Field(min_length=1, max_length=120)
-    birth_date: date
-    birth_time: time | None = None
-    birth_place: str = Field(min_length=1, max_length=200)
+    natal_profile_id: UUID
     question: str | None = Field(default=None, max_length=2000)
     consent_given: bool
 
@@ -38,6 +35,7 @@ class BookingOut(StrictModel):
     status: str
     mode: str
     client_timezone: str | None
+    natal_profile_id: UUID | None = None
     birth_name: str
     birth_date: date
     birth_time: time | None

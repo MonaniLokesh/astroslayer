@@ -7,13 +7,12 @@ import { useEffect, useState } from "react";
 import { Menu, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { createClient } from "@/lib/supabase/client";
+import { isSignedIn } from "@/lib/auth/client";
 import { cn } from "@/lib/utils";
 
 const links = [
   { href: "/about", label: "About" },
   { href: "/services", label: "Services" },
-  { href: "/packages", label: "Packages" },
   { href: "/faq", label: "FAQ" },
   { href: "/contact", label: "Contact" },
 ];
@@ -42,27 +41,21 @@ export function Navbar() {
   }, []);
 
   useEffect(() => {
-    const supabase = createClient();
     let cancelled = false;
-
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (cancelled) return;
-      setSignedIn(Boolean(session));
-      setAuthReady(true);
-    });
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSignedIn(Boolean(session));
-      setAuthReady(true);
-    });
-
+    isSignedIn()
+      .then((ok) => {
+        if (!cancelled) setSignedIn(ok);
+      })
+      .catch(() => {
+        /* API unreachable — treat as signed out */
+      })
+      .finally(() => {
+        if (!cancelled) setAuthReady(true);
+      });
     return () => {
       cancelled = true;
-      subscription.unsubscribe();
     };
-  }, []);
+  }, [pathname]);
 
   const accountHref = signedIn ? "/dashboard" : "/login";
   const accountLabel = signedIn ? "Dashboard" : "Sign in";
@@ -79,7 +72,7 @@ export function Navbar() {
         className={cn(
           "mx-auto flex max-w-content items-center justify-between gap-4 rounded-full px-4 py-2.5 transition-all duration-500 md:px-5",
           scrolled
-            ? "border border-white/10 bg-background/70 shadow-[0_8px_40px_-12px_rgba(0,0,0,0.6)] backdrop-blur-xl"
+            ? "border border-border/80 bg-card/80 shadow-[0_8px_40px_-12px_rgba(26,28,31,0.12)] backdrop-blur-xl"
             : "border border-transparent",
         )}
       >
@@ -96,7 +89,7 @@ export function Navbar() {
                 {active ? (
                   <motion.span
                     layoutId="nav-pill"
-                    className="absolute inset-0 rounded-full bg-white/[0.07]"
+                    className="absolute inset-0 rounded-full bg-primary/10"
                     transition={{ type: "spring", stiffness: 380, damping: 30 }}
                   />
                 ) : null}
@@ -132,7 +125,7 @@ export function Navbar() {
                 <Menu />
               </Button>
             </SheetTrigger>
-            <SheetContent side="right" className="w-[280px] border-white/10 bg-background/95 backdrop-blur-xl">
+            <SheetContent side="right" className="w-[280px] border-border bg-card/95 backdrop-blur-xl">
               <SheetHeader>
                 <SheetTitle className="font-display text-2xl">AstroSlayer</SheetTitle>
               </SheetHeader>

@@ -1,10 +1,22 @@
 import type { Metadata } from "next";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BookingWizard } from "@/components/booking/booking-wizard";
-import { getCatalog } from "@/lib/api";
+import { getCatalog } from "@/lib/catalog";
 
 type Props = { params: Promise<{ serviceSlug: string }> };
+
+const BookingWizard = dynamic(
+  () =>
+    import("@/components/booking/booking-wizard").then((mod) => mod.BookingWizard),
+  {
+    loading: () => (
+      <div className="mx-auto flex min-h-[28rem] max-w-3xl items-center justify-center px-5 py-16 text-sm text-muted-foreground md:px-8">
+        Loading booking…
+      </div>
+    ),
+  },
+);
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { serviceSlug } = await params;

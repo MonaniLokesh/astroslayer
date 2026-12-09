@@ -1,7 +1,3 @@
-import { SEED_CATALOG } from "./seed";
-import type { Catalog, Package, PublicSettings, Service, Testimonial } from "./types";
-import { createClient } from "@/lib/supabase/client";
-
 /** Browser uses same-origin `/api/v1` (Next rewrite) to avoid CORS; server hits backend directly. */
 function apiBase(): string {
   const configured = process.env.NEXT_PUBLIC_API_URL;
@@ -30,6 +26,7 @@ export type Booking = {
   status: string;
   mode: string;
   client_timezone: string | null;
+  natal_profile_id: string | null;
   birth_name: string;
   birth_date: string;
   birth_time: string | null;
@@ -39,6 +36,18 @@ export type Booking = {
   meeting_link: string | null;
   price_inr: number | null;
   service_name: string | null;
+};
+
+export type NatalProfile = {
+  id: string;
+  user_id: string;
+  is_self: boolean;
+  birth_name: string;
+  birth_date: string;
+  birth_time: string;
+  birth_place: string;
+  created_at?: string | null;
+  updated_at?: string | null;
 };
 
 export type SlotsResponse = {
@@ -55,37 +64,6 @@ export type CreateOrderResponse = {
   booking_id: string;
   hold_expires_at: string | null;
 };
-
-async function getJson<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${apiBase()}${path}`, {
-    ...init,
-    next: init?.cache ? undefined : { revalidate: 120 },
-  });
-  if (!res.ok) {
-    throw new Error(`API ${path} failed: ${res.status}`);
-  }
-  return res.json() as Promise<T>;
-}
-
-export async function getCatalog(): Promise<Catalog> {
-  try {
-    const [servicesRes, packagesRes, testimonialsRes, settings] = await Promise.all([
-      getJson<{ services: Service[] }>("/services"),
-      getJson<{ packages: Package[] }>("/packages"),
-      getJson<{ testimonials: Testimonial[] }>("/testimonials"),
-      getJson<PublicSettings>("/settings/public"),
-    ]);
-
-    return {
-      services: servicesRes.services,
-      packages: packagesRes.packages,
-      testimonials: testimonialsRes.testimonials,
-      settings,
-    };
-  } catch {
-    return SEED_CATALOG;
-  }
-}
 
 export async function getSlots(
   serviceId: string,
@@ -104,20 +82,50 @@ export async function getSlots(
   return res.json();
 }
 
-/** Authenticated API helper (browser). Attaches Supabase access token. */
+/** Authenticated API helper (browser). Sends httpOnly session cookies. */
 export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const supabase = createClient();
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-
   const headers = new Headers(init.headers);
-  headers.set("Content-Type", "application/json");
-  if (session?.access_token) {
-    headers.set("Authorization", `Bearer ${session.access_token}`);
+  if (init.body && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
   }
 
-  const res = await fetch(`${apiBase()}${path}`, { ...init, headers, cache: "no-store" });
+  const res = await fetch(`${apiBase()}${path}`, {
+    ...init,
+    headers,
+    credentials: "include",
+    cache: "no-store",
+  });
+
+  if (res.status === 401) {
+    // Soft-refresh once, then retry.
+    try {
+      const { refreshSession } = await import("@/lib/auth/client");
+      const ok = await refreshSession();
+      if (ok) {
+        const retry = await fetch(`${apiBase()}${path}`, {
+          ...init,
+          headers,
+          credentials: "include",
+          cache: "no-store",
+        });
+        if (!retry.ok) {
+          let message = `Request failed (${retry.status})`;
+          try {
+            const body = await retry.json();
+            message = body?.detail || body?.error?.message || message;
+          } catch {
+            /* ignore */
+          }
+          throw new Error(typeof message === "string" ? message : JSON.stringify(message));
+        }
+        if (retry.status === 204) return undefined as T;
+        return retry.json() as Promise<T>;
+      }
+    } catch {
+      /* fall through */
+    }
+  }
+
   if (!res.ok) {
     let message = `Request failed (${res.status})`;
     try {
@@ -144,19 +152,67 @@ export async function updateMe(body: {
   return apiFetch<Profile>("/me", { method: "PATCH", body: JSON.stringify(body) });
 }
 
+export async function listNatalProfiles(): Promise<NatalProfile[]> {
+  return apiFetch<NatalProfile[]>("/natal-profiles");
+}
+
+export async function upsertSelfNatalProfile(body: {
+  birth_name: string;
+  birth_date: string;
+  birth_time: string;
+  birth_place: string;
+}): Promise<NatalProfile> {
+  return apiFetch<NatalProfile>("/natal-profiles/self", {
+    method: "PUT",
+    body: JSON.stringify(body),
+  });
+}
+
+export async function createNatalProfile(body: {
+  birth_name: string;
+  birth_date: string;
+  birth_time: string;
+  birth_place: string;
+}): Promise<NatalProfile> {
+  return apiFetch<NatalProfile>("/natal-profiles", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+export async function updateNatalProfile(
+  id: string,
+  body: {
+    birth_name?: string;
+    birth_date?: string;
+    birth_time?: string;
+    birth_place?: string;
+  },
+): Promise<NatalProfile> {
+  return apiFetch<NatalProfile>(`/natal-profiles/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(body),
+  });
+}
+
+export async function deleteNatalProfile(id: string): Promise<void> {
+  await apiFetch<void>(`/natal-profiles/${id}`, { method: "DELETE" });
+}
+
 export async function createBooking(body: {
   service_id: string;
   start_at: string;
   mode: string;
   client_timezone: string;
-  birth_name: string;
-  birth_date: string;
-  birth_time?: string | null;
-  birth_place: string;
+  natal_profile_id: string;
   question?: string | null;
   consent_given: boolean;
 }): Promise<Booking> {
   return apiFetch<Booking>("/bookings", { method: "POST", body: JSON.stringify(body) });
+}
+
+export async function listMyBookings(): Promise<Booking[]> {
+  return apiFetch<Booking[]>("/bookings");
 }
 
 export async function getBooking(id: string): Promise<Booking> {

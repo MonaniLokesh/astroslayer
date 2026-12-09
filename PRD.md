@@ -87,7 +87,7 @@ Sources reviewed: PluginHive (WooCommerce astrology consultations), PerfectionGe
 - **Legal pages:** Terms, Privacy Policy, Refund & Cancellation Policy, Disclaimer. These are required for payment gateway activation and for trust.
 
 ### 6.2 Authentication
-- Google sign-in and email magic link / OTP (no passwords) via Supabase Auth.
+- Google sign-in and email 6-digit OTP (no passwords) via Supabase Auth.
 - On first login, ask for full name and phone (WhatsApp) number.
 - A user must be logged in to pay. Preserve selected service/slot across the login redirect.
 - Admin role assigned manually in the database (no public admin signup).

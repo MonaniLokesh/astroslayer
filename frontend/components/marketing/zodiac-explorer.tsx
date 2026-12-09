@@ -7,6 +7,7 @@ import { ArrowRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Reveal } from "@/components/motion/reveal";
+import { AmbientSky } from "@/components/motion/ambient-sky";
 import { ELEMENT_COLOR, ZODIAC } from "@/lib/zodiac";
 import { cn } from "@/lib/utils";
 
@@ -48,9 +49,9 @@ export function ZodiacExplorer() {
   }, [paused]);
 
   return (
-    <section className="relative overflow-hidden border-y bg-[radial-gradient(ellipse_at_center,rgba(201,160,102,0.08),transparent_60%)] px-5 py-24 md:px-8 md:py-32">
-      <div className="bg-grid mask-fade-y pointer-events-none absolute inset-0 opacity-60" aria-hidden="true" />
-      <div className="relative mx-auto grid max-w-content items-center gap-14 lg:grid-cols-[1.1fr_1fr]">
+    <section className="relative overflow-hidden border-y bg-[radial-gradient(ellipse_at_center,rgba(201,160,102,0.16),transparent_60%)] px-5 py-24 md:px-8 md:py-32">
+      <AmbientSky density={0.00028} meteors={false} className="opacity-85" />
+      <div className="relative z-10 mx-auto grid max-w-content items-center gap-14 lg:grid-cols-[1.1fr_1fr]">
         <Reveal>
           <div
             className="relative mx-auto aspect-square w-full max-w-[460px]"
@@ -68,7 +69,7 @@ export function ZodiacExplorer() {
                 cy={CY}
                 r={196}
                 fill="none"
-                stroke="rgba(201,160,102,0.25)"
+                stroke="rgba(201,160,102,0.35)"
                 strokeDasharray="2 6"
                 className="origin-center animate-[spin_120s_linear_infinite] [transform-box:fill-box]"
               />
@@ -98,8 +99,8 @@ export function ZodiacExplorer() {
                   >
                     <path
                       d={sector(i)}
-                      fill={isActive ? `${ELEMENT_COLOR[z.element]}26` : "rgba(21,28,38,0.55)"}
-                      stroke={isActive ? ELEMENT_COLOR[z.element] : "rgba(201,160,102,0.22)"}
+                      fill={isActive ? `${ELEMENT_COLOR[z.element]}26` : "rgba(245,241,234,0.85)"}
+                      stroke={isActive ? ELEMENT_COLOR[z.element] : "rgba(201,160,102,0.35)"}
                       strokeWidth={isActive ? 1.4 : 0.8}
                       className="transition-all duration-500"
                     />
@@ -109,7 +110,7 @@ export function ZodiacExplorer() {
                       textAnchor="middle"
                       dominantBaseline="central"
                       fontSize={isActive ? 26 : 20}
-                      fill={isActive ? ELEMENT_COLOR[z.element] : "rgba(232,236,241,0.6)"}
+                      fill={isActive ? ELEMENT_COLOR[z.element] : "rgba(26,28,31,0.55)"}
                       className="select-none transition-all duration-500"
                     >
                       {z.glyph}
@@ -117,11 +118,11 @@ export function ZodiacExplorer() {
                   </g>
                 );
               })}
-              <circle cx={CX} cy={CY} r={R_IN - 10} fill="rgba(12,17,24,0.9)" stroke="rgba(201,160,102,0.2)" />
+              <circle cx={CX} cy={CY} r={R_IN - 10} fill="rgba(245,241,234,0.95)" stroke="rgba(201,160,102,0.35)" />
               {Array.from({ length: 36 }).map((_, i) => {
                 const a = polar(R_IN - 10, i * 10);
                 const b = polar(R_IN - (i % 3 === 0 ? 20 : 15), i * 10);
-                return <line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="rgba(201,160,102,0.3)" strokeWidth={0.6} />;
+                return <line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="rgba(201,160,102,0.38)" strokeWidth={0.6} />;
               })}
             </svg>
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
@@ -147,7 +148,7 @@ export function ZodiacExplorer() {
         <Reveal delay={0.1}>
           <p className="text-xs uppercase tracking-[0.22em] text-primary">Explore the zodiac</p>
           <h2 className="mt-3 font-display text-4xl leading-tight md:text-5xl">
-            Twelve signs. <span className="text-gradient-copper animate-shimmer">One chart that’s yours.</span>
+            Twelve signs. <span className="italic text-primary">One chart that’s yours.</span>
           </h2>
           <p className="mt-4 max-w-md text-muted-foreground">
             Hover or tap the wheel. Your Sun sign is only the start — a full reading looks at all
@@ -184,8 +185,10 @@ export function ZodiacExplorer() {
                   setPaused(true);
                 }}
                 className={cn(
-                  "h-9 w-9 rounded-full border text-base transition-all hover:border-primary/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
-                  i === active ? "border-primary bg-primary/15 text-primary" : "text-muted-foreground",
+                  "h-9 w-9 rounded-full border text-base transition-all hover:border-primary/50 hover:shadow-[0_0_14px_-4px_rgba(201,160,102,0.35)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+                  i === active
+                    ? "border-primary bg-primary/15 text-primary shadow-[0_0_14px_-6px_rgba(201,160,102,0.3)]"
+                    : "text-muted-foreground",
                 )}
                 aria-label={z.name}
               >

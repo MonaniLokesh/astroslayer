@@ -6,7 +6,6 @@ import type { PublicSettings } from "@/lib/types";
 
 const explore = [
   { href: "/services", label: "Services" },
-  { href: "/packages", label: "Packages" },
   { href: "/about", label: "About" },
   { href: "/faq", label: "FAQ" },
   { href: "/contact", label: "Contact" },
@@ -39,14 +38,14 @@ export function Footer({ settings }: { settings: PublicSettings }) {
               target="_blank"
               rel="noreferrer"
               aria-label="WhatsApp"
-              className="flex size-10 items-center justify-center rounded-full border text-muted-foreground transition-all hover:-translate-y-0.5 hover:border-primary/50 hover:text-primary"
+              className="flex size-10 items-center justify-center rounded-full border text-muted-foreground transition-all hover:-translate-y-0.5 hover:border-primary/55 hover:text-primary hover:shadow-[0_0_22px_-4px_rgba(201,160,102,0.65)]"
             >
               <MessageCircle className="size-4" />
             </a>
             <a
               href={`mailto:${settings.email}`}
               aria-label="Email"
-              className="flex size-10 items-center justify-center rounded-full border text-muted-foreground transition-all hover:-translate-y-0.5 hover:border-primary/50 hover:text-primary"
+              className="flex size-10 items-center justify-center rounded-full border text-muted-foreground transition-all hover:-translate-y-0.5 hover:border-primary/55 hover:text-primary hover:shadow-[0_0_22px_-4px_rgba(201,160,102,0.65)]"
             >
               <Mail className="size-4" />
             </a>

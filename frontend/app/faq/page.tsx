@@ -16,7 +16,7 @@ const faqs = [
   },
   {
     q: "How do consultations happen?",
-    a: "Phone, Google Meet, or WhatsApp video — you choose when booking.",
+    a: "Phone, Google Meet — you choose when booking.",
   },
   {
     q: "How do I pay?",
@@ -25,10 +25,6 @@ const faqs = [
   {
     q: "What is your cancellation policy?",
     a: "Cancel or reschedule up to 12 hours before the session. Later cancellations are generally non-refundable.",
-  },
-  {
-    q: "How do packages work?",
-    a: "Buy a bundle once and book each session when you are ready, within the package validity window (usually 90 days).",
   },
   {
     q: "Is this a guarantee of outcomes?",

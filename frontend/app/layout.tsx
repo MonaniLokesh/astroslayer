@@ -3,7 +3,7 @@ import { Fraunces, Manrope } from "next/font/google";
 import { Footer } from "@/components/layout/footer";
 import { Navbar } from "@/components/layout/navbar";
 import { Providers } from "@/components/motion/providers";
-import { getCatalog } from "@/lib/api";
+import { getPublicSettings } from "@/lib/catalog";
 import "./globals.css";
 
 const display = Fraunces({
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0a0f16",
+  themeColor: "#ebe6dc",
 };
 
 export default async function RootLayout({
@@ -37,10 +37,10 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const { settings } = await getCatalog();
+  const settings = await getPublicSettings();
 
   return (
-    <html lang="en" className="dark">
+    <html lang="en">
       <body className={`${display.variable} ${sans.variable} antialiased`}>
         <Providers>
           <Navbar />
